@@ -47,7 +47,7 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | 16.2: grounded answer mode | Done, off by default in code; the user reported a live trial of 8/8 questions | `tests/phase16_2.test.mjs` |
 | 16.3: answer conditions, greeting, MVP wording, test cleanup | Done; the conditions rule still needs a live check | `tests/phase16_3.test.mjs` |
 | 16.4: follow-up topics, 2 x 10 s timeout, latency statistics, condition check | Done; needs a live check | `tests/phase16_4.test.mjs` |
-| 16.5: AI candidates, synonyms, no yes/no, academic year, 503 wait | Done; same 40 live questions: 35 good, 5 partial, 0 wrong (before: 14/2/24). Not tried on unseen questions | `tests/phase16_5.test.mjs`, `exports/ai-sinaq-16-5.md` |
+| 16.5: AI candidates, synonyms, no yes/no, academic year, 503 wait | Done; same 40 live questions: 35 good, 5 partial, 0 wrong (before: 14/2/24). 20 unseen questions: 15 good, 2 partial, 3 missed, none invented | `tests/phase16_5.test.mjs`, `exports/ai-sinaq-16-5.md`, `exports/ai-kor-sinaq.md` |
 | MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
 | MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
