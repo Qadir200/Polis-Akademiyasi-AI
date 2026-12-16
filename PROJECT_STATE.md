@@ -1,13 +1,13 @@
 # PROJECT_STATE
 
-Son yenilənmə: 16.12.2026, Mərhələ 16.3 (tamamlanıb)
+Son yenilənmə: 16.12.2026, Mərhələ 16.4 (tamamlanıb)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
 | Versiya | MVP-0.1.0 (hazırlıqda). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 198 keçdi, 0 uğursuz, 0 buraxıldı (16.3-dən əvvəl 192) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
+| Tam test | 203 keçdi, 0 uğursuz, 0 buraxıldı (16.4-dən əvvəl 198) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 223 `published`, 18 `needs_review`, 4 `archived` | Baza surətinə sorğu, 16.12.2026 |
 | Etibarlılıq | 205 `verified`, 22 `partially_verified`, 18 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -29,6 +29,7 @@ Son yenilənmə: 16.12.2026, Mərhələ 16.3 (tamamlanıb)
 | MVP-1: məzmun rejimi və Akademiya üçün Excel | Tamamlanıb; standart rejim `demo` qalır. MVP-də 137 qeyd görünür | Test: `mvp1.test.mjs` (7 test); `export-review.mjs` |
 | Grounded real sınağı | `gemini-3.8-flash` 21 s-də cavab verdi (limit 20 s), ona görə Gemini-də grounded mini modelə keçirildi. 8 sualla real sınaq uğurlu olub (8/8) | 3 real diaqnostika sorğusu; istifadəçinin sınağı |
 | 16.3: şərtlərin saxlanması, salamlama, MVP mətnləri, test təmizliyi | Tamamlanıb; şərt qaydası real AI ilə yoxlanmalıdır | Test: `phase16_3.test.mjs` (6 test, saxta provayder) |
+| 16.4: davam sualları, 2 x 10 s timeout, cavab müddəti statistikası, şərt sözü yoxlaması | Tamamlanıb; real AI ilə yoxlanmalıdır | Test: `phase16_4.test.mjs` (5 test, saxta provayder) |
 | 17: server, domen, 24/7 | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -39,13 +40,17 @@ Son yenilənmə: 16.12.2026, Mərhələ 16.3 (tamamlanıb)
 |---|---|
 | Meta hesabı, nömrə təsdiqi, açıq HTTPS ünvanı və razılıqlı test nömrəsi lazımdır | İstifadəçinin məlumatı |
 | Akademiya məzmunu yoxlamalıdır: 241 qeyd, onlardan 129-u riskli | `exports/FAQ_YOXLAMA_2026-12-16.xlsx` |
-| Grounded cavabların mənasını insan yoxlamalıdır: validator rəqəm və linkləri tutur, dəyişmiş mənanı tutmur | Kod: `src/grounded-answer.mjs` |
+| Grounded cavabların mənasını insan yoxlamalıdır: validator rəqəm, link və buraxılmış şərt sözünü tutur, dəyişmiş mənanı tutmur | Kod: `src/grounded-answer.mjs` |
 | Real mesaj, ödənişli API və deployment üçün administrator razılığı lazımdır | İş qaydası: `CLAUDE.md` |
+
+## Akademiyadan dəqiqləşdirilməli
+
+| FAQ | Sual | Niyə |
+|---|---|---|
+| FAQ-131 | Akademiya FAQ-131-i təsdiqləsin: qiyabi qəbul yalnız polis əməkdaşları üçündürmü? | Qeyd 2026/2027 elanına əsaslanır və "Bəs qiyabi?" qəbul sualının cavabıdır. FAQ-102 yalnız müddəti deyir, kimin müraciət edə biləcəyini yazmır |
 
 ## Qeydlər
 
-- Kökdə əvvəlki testlərdən qalan 36 `faq-restored-*.sqlite-shm/-wal` faylı var, silinməsi üçün icazə gözlənilir. Testlər artıq yenisini yaratmır.
-- FAQ-102 qiyabi təhsilin "praktiki işdən ayrılmadan" olduğunu deyir, amma kimlərin müraciət edə biləcəyini açıq yazmır. Akademiya dəqiqləşdirməlidir.
 - Unit faylları real Linux serverində işə salınmayıb. Yalnız göstərdikləri faylların mövcudluğu test olunub.
 - Release skripti `.env` olmayan müvəqqəti surətdə işlədilib: paket yığıldı, server açıldı, `/healthz` və `/readyz` 200 qaytardı. Məxfi dəyər yoxlaması yalnız saxta dəyərlə sınanıb.
 - 13 dekabr hesabatına görə `.env`-də Gemini icazəsi açıq idi. `START.bat --with-env` ödənişli çağırış edə bilər. `.env` oxunmayıb.

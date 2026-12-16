@@ -101,7 +101,7 @@ async function ask(value) {
     const data = await response.json();
     if (pending !== controller) return;
     bubble(data.kind === 'private' ? 'Şəxsi məlumat gizlədildi.' : value, true);
-    previousId = data.id;
+    previousId = data.id ?? data.topicId;
     for (const answer of data.answers ?? [data]) showResponse(answer);
   } catch {
     if (pending === controller) showResponse({

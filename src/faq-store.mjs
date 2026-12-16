@@ -68,6 +68,7 @@ export function openFaqStore({ memory = false, env = process.env, restored = env
     store.exec('CREATE TABLE IF NOT EXISTS gemini_settings (slot INTEGER PRIMARY KEY CHECK(slot = 1), body TEXT NOT NULL) STRICT');
     store.exec('CREATE TABLE IF NOT EXISTS ai_answer_totals (mode TEXT PRIMARY KEY NOT NULL, count INTEGER NOT NULL) STRICT');
     store.exec('CREATE TABLE IF NOT EXISTS ai_daily (day TEXT PRIMARY KEY NOT NULL, committed INTEGER NOT NULL, measured INTEGER NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, calls INTEGER NOT NULL) STRICT');
+    store.exec('CREATE TABLE IF NOT EXISTS ai_latency (day TEXT NOT NULL, model TEXT NOT NULL, responses INTEGER NOT NULL, total_ms INTEGER NOT NULL, max_ms INTEGER NOT NULL, timeouts INTEGER NOT NULL, PRIMARY KEY(day, model)) STRICT');
     store.exec('CREATE TABLE IF NOT EXISTS ai_minutes (minute INTEGER PRIMARY KEY, calls INTEGER NOT NULL) STRICT');
     store.exec('CREATE TABLE IF NOT EXISTS wa_settings (slot INTEGER PRIMARY KEY CHECK(slot = 1), enabled INTEGER NOT NULL, mode TEXT NOT NULL) STRICT');
     store.exec('CREATE TABLE IF NOT EXISTS wa_events (mode TEXT NOT NULL, direction TEXT NOT NULL, digest TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, PRIMARY KEY(mode, direction, digest)) STRICT');
@@ -224,8 +225,15 @@ export function openFaqStore({ memory = false, env = process.env, restored = env
       store.prepare('UPDATE ai_daily SET committed = committed + ?, measured = measured + ?, input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE day = ?')
         .run(cost - reserved, cost, input, output, day);
     },
+    // Daily totals per model only. Omit ms for a call that timed out.
+    recordAiLatency(day, model, ms) {
+      const answered = ms !== undefined, value = answered ? Math.max(0, Math.round(ms)) : 0;
+      store.prepare('INSERT INTO ai_latency VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(day, model) DO UPDATE SET responses = responses + excluded.responses, total_ms = total_ms + excluded.total_ms, max_ms = MAX(max_ms, excluded.max_ms), timeouts = timeouts + excluded.timeouts')
+        .run(day, model, Number(answered), value, value, Number(!answered));
+    },
     aiUsage(day) {
       return {
+        latency: store.prepare('SELECT model, responses, total_ms AS totalMs, max_ms AS maxMs, timeouts FROM ai_latency WHERE day = ? ORDER BY model').all(day).map(row => ({ ...row })),
         day: sumUsage.get(day), month: sumUsage.get(day.slice(0, 7) + '-%'), all: sumUsage.get('%'),
         modes: Object.fromEntries(store.prepare('SELECT mode, count FROM ai_answer_totals').all().map(row => [row.mode, row.count])),
       };

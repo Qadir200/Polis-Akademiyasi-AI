@@ -46,12 +46,13 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | Phase 16: OpenAI | Mock-tested only; report missing | `tests/phase16.test.mjs`. No evidence of a live API test |
 | 16.2: grounded answer mode | Done, off by default in code; the user reported a live trial of 8/8 questions | `tests/phase16_2.test.mjs` |
 | 16.3: answer conditions, greeting, MVP wording, test cleanup | Done; the conditions rule still needs a live check | `tests/phase16_3.test.mjs` |
+| 16.4: follow-up topics, 2 x 10 s timeout, latency statistics, condition check | Done; needs a live check | `tests/phase16_4.test.mjs` |
 | MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
 | MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
 | 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
 
-- Full suite: 198/198 on 2026-12-16, after phase 16.3. Older reports say 143, 155 or 157.
+- Full suite: 203/203 on 2026-12-16, after phase 16.4. Older reports say 143, 155 or 157.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
 - Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
 - Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
@@ -138,7 +139,7 @@ node src/operations-check.mjs readiness     # or: liveness, backup, snapshot (de
 These modes describe routing. Separately, the admin setting `answerMode` picks what the LLM does:
 
 - `presentation` (default): ordering and labels only. The setting is omitted from the saved row, because `reserveAi` compares the stored JSON with the current settings and older rows do not have it.
-- `grounded`: the LLM gets the masked question and the matched records (not the related ones) and returns `{ answer, faq_ids, insufficient }`. It uses the mini model when that model allows at least 400 output tokens (Gemini), otherwise the main model (OpenAI). `gemini-3.8-flash` took 21 s for one answer on 2026-12-16, too slow for chat; `presentation` still sends multi-part questions to it unless automatic routing is off. `checkGrounded` rejects unknown or missing FAQ IDs, and any number, date, link, phone, email, month or spelled-out number not found in the records. It does **not** catch changed meaning (for example a dropped condition or a flipped negation), so people must review real answers before public use. `insufficient` shows the standard "unavailable" reply. Outcomes are counted as `GROUNDED_*` in `ai_answer_totals`; provider failures are split into `TIMEOUT`, `NETWORK`, `RATE_LIMIT`, `SERVER`, `ACCESS`, `REQUEST` and `INCOMPLETE`. Grounded calls get a 20 s timeout and are not retried after one; `presentation` keeps 8 s and its retry.
+- `grounded`: the LLM gets the masked question and the matched records (not the related ones) and returns `{ answer, faq_ids, insufficient }`. It uses the mini model when that model allows at least 400 output tokens (Gemini), otherwise the main model (OpenAI). `gemini-3.8-flash` took 21 s for one answer on 2026-12-16, too slow for chat; `presentation` still sends multi-part questions to it unless automatic routing is off. `checkGrounded` rejects unknown or missing FAQ IDs, and any number, date, link, phone, email, month or spelled-out number not found in the records. It also rejects an answer that drops "yalnız", "ayrılmadan" or "istisna" when a sent record uses it (`CONDITION`). It does **not** catch other changed meaning (for example a flipped negation), so people must review real answers before public use. `insufficient` shows the standard "unavailable" reply. Outcomes are counted as `GROUNDED_*` in `ai_answer_totals`; provider failures are split into `TIMEOUT`, `NETWORK`, `RATE_LIMIT`, `SERVER`, `ACCESS`, `REQUEST` and `INCOMPLETE`. Grounded calls get 10 s per attempt, `presentation` 8 s; both retry once, also after a timeout (a timed-out call may still be billed). `ai_latency` keeps daily response times and timeouts per model, never text.
 
 An LLM call needs all of: every part of the question answered locally, AI enabled in admin settings, `POLIS_<PROVIDER>_AUTHORIZED=1`, and an API key. `POLIS_AI_PROVIDER` defaults to `openai` in code, while `.env.example` sets `gemini`. Models, prices and limits live in `config/model-config.json`; budgets are tracked in micro-USD.
 
@@ -156,7 +157,7 @@ An LLM call needs all of: every part of the question answered locally, AI enable
 - The seed's `verified` status did not come from an admin approval (the history table was empty on 2026-12-16), so the Academy must sign off content before public use.
 - `node scripts/export-review.mjs exports/<new-file.xlsx>` (`exports/` is git-ignored) writes the Academy review sheet from a read-only database. The regular Excel import rejects existing IDs, so corrections have to be entered in the admin panel.
 
-**Yearly update:** dates use Asia/Baku and the academic year rolls over on 1 September. Update `academicYear`, the deadlines and the FAQ-ID lists in `config/content-policy.json`. The lists only matter for old records without `admission_scope`; records edited in the admin panel use their own scope and dates. FAQ IDs are also hardcoded in the `aliases`, `followups` and `examples` tables in `answer-provider.mjs`.
+**Yearly update:** dates use Asia/Baku and the academic year rolls over on 1 September. Update `academicYear`, the deadlines and the FAQ-ID lists in `config/content-policy.json`. The lists only matter for old records without `admission_scope`; records edited in the admin panel use their own scope and dates. FAQ IDs are also hardcoded in the `aliases`, `durations`, `followups`, `notAdmission` and `examples` tables in `answer-provider.mjs`. "Bəs qiyabi?" goes to FAQ-131 after an admission topic and to FAQ-102 otherwise; a withheld admission record passes on only its ID (`topicId`) for this.
 
 ## WhatsApp
 

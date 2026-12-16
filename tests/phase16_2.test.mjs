@@ -113,7 +113,7 @@ test('Grounded: insufficient halında təhlükəsiz yönləndirmə göstərilir'
 
 test('Grounded: provayder xətası və timeout halında lokal FAQ göstərilir', async t => {
   for (const [details, reason, attempts, connection] of [
-    [{ name: 'APIConnectionTimeoutError' }, 'TIMEOUT', 1, 'timeout'],
+    [{ name: 'APIConnectionTimeoutError' }, 'TIMEOUT', 2, 'timeout'],
     [{ name: 'APIConnectionError' }, 'NETWORK', 2, 'unavailable'],
     [{ status: 429 }, 'RATE_LIMIT', 2, 'provider-rate-limited'],
     [{ status: 503 }, 'SERVER', 2, 'unavailable'],
@@ -124,7 +124,7 @@ test('Grounded: provayder xətası və timeout halında lokal FAQ göstərilir',
     const { ai, calls, local, timeouts } = setup(t, { respond: () => { throw Object.assign(new Error('x'), details); } });
     const result = await ai.answer(founded);
     assert.equal(calls.length, attempts, reason);
-    assert.deepEqual(new Set(timeouts), new Set([20_000]));
+    assert.deepEqual(new Set(timeouts), new Set([10_000]));
     assert.equal(result.message, local.answer(founded).message);
     const { modes } = ai.admin().usage;
     assert.deepEqual(Object.entries(modes).filter(([key]) => key.startsWith('GROUNDED')), [['GROUNDED_REJECTED_' + reason, 1]]);
@@ -219,7 +219,7 @@ test('Grounded: gizlədilən FAQ AI-a verilmir, cache sualı açıq saxlamadan a
 });
 
 test('Grounded: çoxhissəli cavab bir mətn və bütün mənbələrlə gəlir', async t => {
-  const answer = 'Əyani bakalavriatda təhsil müddəti 4 ildir. Qiyabi formada orta təhsillilər üçün 5 il, ali təhsillilər üçün 4 ildir.';
+  const answer = 'Əyani bakalavriatda təhsil müddəti 4 ildir. Qiyabi formada orta təhsillilər üçün 5 il, ali təhsillilər üçün 4 ildir, təhsil praktiki işdən ayrılmadan alınır.';
   const { ai, local } = setup(t, { demoSafe: false, respond: () => reply(answer, ['FAQ-102', 'FAQ-076']) });
   const question = 'Tehsil nece ildi? Bəs qiyabi?';
   const result = await ai.answer(question);

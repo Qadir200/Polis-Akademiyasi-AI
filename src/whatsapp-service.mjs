@@ -194,7 +194,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
       else {
         result = await engine.answer(question, previous?.id);
         outgoing = labelAnswer(lang, renderAnswer(result), result.kind);
-        nextId = result.id;
+        nextId = result.id ?? result.topicId;
       }
     } else if (!text || text.length > 500) {
       outgoing = 'Zəhmət olmasa, sualınızı 500 simvoladək mətnlə yazın. Şəxsi məlumat və sənəd göndərməyin.';
@@ -215,7 +215,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
       } else {
         result = await engine.answer(routeText(question ?? text), previous?.id);
         outgoing = labelAnswer(lang, renderAnswer(result), result.kind);
-        nextId = result.id ?? (result.kind === 'private' || result.kind === 'restricted' ? undefined : previous?.id);
+        nextId = result.id ?? result.topicId ?? (result.kind === 'private' || result.kind === 'restricted' ? undefined : previous?.id);
       }
       if (!previous && lang === 'az') outgoing = greeting + ' Mövzuları görmək üçün “Menyu” yazın.\n\n' + outgoing;
     }

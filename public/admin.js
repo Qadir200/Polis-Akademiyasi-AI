@@ -330,11 +330,15 @@ function aiSettings() {
   const usd = value => '$' + (value / 1_000_000).toFixed(6);
   el('h2', 'AI istifadəsi', root);
   const rejected = Object.entries(usage.modes).filter(([key]) => key.startsWith('GROUNDED_REJECTED_'));
-  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', TIMEOUT: 'timeout',
+  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', CONDITION: 'şərt buraxılıb', TIMEOUT: 'timeout',
     NETWORK: 'şəbəkə', RATE_LIMIT: 'provayder limiti', SERVER: 'provayder xətası', ACCESS: 'açar və ya model icazəsi',
     REQUEST: 'sorğu qəbul edilmədi', INCOMPLETE: 'yarımçıq cavab', PROVIDER: 'provayder (köhnə qeyd)' };
+  const seconds = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
   metrics([
     ['Bu gün: API cəhdləri', usage.day.calls],
+    ...usage.latency.map(row => ['Bu gün: cavab müddəti · ' + row.model, (row.responses
+      ? 'orta ' + seconds(row.totalMs / row.responses) + ' / maks. ' + seconds(row.maxMs) : 'cavab yoxdur') +
+      ' (cavab: ' + row.responses + ', timeout: ' + row.timeouts + ')']),
     ['Bu gün: input / output tokenləri', usage.day.inputTokens + ' / ' + usage.day.outputTokens],
     ['Input tokenləri (cəmi)', usage.all.inputTokens], ['Output tokenləri (cəmi)', usage.all.outputTokens],
     ['Ölçülmüş təxmini xərc (cəmi)', usd(usage.all.measured)],

@@ -47,8 +47,8 @@ const cost = (model, input, output) => Math.ceil(model.inputCostPerMillion * inp
 const retryable = error => (error?.status === 429 && error?.code !== 'insufficient_quota') || error?.status >= 500 ||
   ['APIConnectionError', 'APIConnectionTimeoutError'].includes(error?.name);
 
-// Grounded answers are longer than presentation plans.
-const groundedTimeoutMs = 20_000;
+// Grounded answers are longer than presentation plans. Two attempts keep the total wait near 20 s.
+const groundedTimeoutMs = 10_000;
 const groundedOutputTokens = 400;
 const timedOut = error => error?.name === 'APIConnectionTimeoutError';
 const failure = error => timedOut(error) ? 'timeout' : error?.status === 429 ? 'rate_limit' : error?.status >= 500 ? 'server'
@@ -159,18 +159,21 @@ export function createHybridAI(store, local, {
             break;
           }
           let response;
+          const started = clock();
           rejected = 'incomplete';
           try {
             response = await request(payload, grounded ? { timeoutMs: groundedTimeoutMs } : undefined);
+            store.recordAiLatency(day, chosen, clock() - started);
           } catch (error) {
+            if (timedOut(error)) store.recordAiLatency(day, chosen);
             // Keep the reserve when billing could not be observed.
             rejected = failure(error);
             connection = error?.status === 401 ? 'key-rejected' : error?.status === 403 ? 'access-denied'
               : error?.status === 404 ? 'model-unavailable' : error?.code === 'insufficient_quota' ? 'quota-exhausted'
                 
                 : { rate_limit: 'provider-rate-limited', timeout: 'timeout', request: 'request-rejected' }[rejected] ?? 'unavailable';
-            // A timed-out grounded call may still be billed, and a second one would double the wait.
-            if (attempt === 0 && retryable(error) && !(grounded && timedOut(error))) { await wait(); continue; }
+            // A timed-out call may still be billed, so a retry can cost twice.
+            if (attempt === 0 && retryable(error)) { await wait(); continue; }
             break;
           }
           const { input_tokens: usedIn, output_tokens: usedOut } = response?.usage ?? {};

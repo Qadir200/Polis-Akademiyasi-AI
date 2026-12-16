@@ -57,12 +57,18 @@ const aliases = [
   [/^(?:bes )?(?:teqaudun )?mebleg\w* (?:ne qeder|nece)\w*$/u, 'FAQ-127'],
 ];
 
+const partTime = /^qiyabi(?:de|da|ye)?(?: tehsil\w*)?(?: bes)?$/u;
+const durations = [[/^eyani(?:de|da)?(?: tehsil\w*)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-076'],
+  [/^qiyabi(?:de|da)?(?: tehsil\w*)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-102'], [/^magistratura(?:da)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-103']];
 const followups = {
-  'FAQ-076': [[/^qiyabi(?:de|da)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-102'], [/^magistratura(?:da)?$/u, 'FAQ-103']],
+  'FAQ-076': durations, 'FAQ-102': durations, 'FAQ-103': durations,
   'FAQ-077': [[/^mebleg\w*$/u, 'FAQ-127'], [/^yataqxana(?: da)?$/u, 'FAQ-146']],
   'FAQ-209': [[/^telefon(?:u|lari)?$/u, 'FAQ-210']],
   'FAQ-210': [[/^unvan(?:i)?$/u, 'FAQ-209']],
 };
+// Category B also holds study terms and service conditions, which are not about who may apply.
+const notAdmission = new Set(['FAQ-076', 'FAQ-077', 'FAQ-078', 'FAQ-079']);
+const isAdmission = row => row.id === 'FAQ-131' || (row.category_code === 'B' && !notAdmission.has(row.id));
 
 const examples = { A: ['FAQ-001'], B: ['FAQ-033', 'FAQ-076'], C: ['FAQ-102', 'FAQ-112'],
   D: ['FAQ-077', 'FAQ-146'], E: ['FAQ-177', 'FAQ-188'], F: ['FAQ-209', 'FAQ-210'] };
@@ -109,7 +115,12 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     ...fallback(kind, 'Bu suala dair təsdiqlənmiş aktual məlumat hazırda yoxdur. Rəsmi mənbəyə baxın və ya Polis Akademiyası ilə əlaqə saxlayın.'),
     source: { name: row.source_name, url: row.source_url },
   });
+  // A withheld admission record still sets the topic for a follow-up question; only its ID is passed on.
   const answer = row => {
+    const result = respond(row);
+    return result.kind !== 'answer' && row && isAdmission(row) ? { ...result, topicId: row.id } : result;
+  };
+  const respond = row => {
     if (demoRisk(row)) return demoHold();
     if (mvp && row.source_name && officialUrl(row.source_url) && row.status !== 'archived' && !heldById(row, mvp)) {
       const current = state(row);
@@ -181,8 +192,10 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
         return answer(exact.find(item => state(item.row) === 'public')?.row ?? exact[0].row);
       }
       const previous = byId.get(previousId);
-      const contextual = previous && state(previous) === 'public' ? followups[previousId] ?? [] : [];
-      const route = [...contextual, ...aliases].find(([pattern]) => pattern.test(q.replace(/^bes /u, '')));
+      const contextual = !previous ? [] : isAdmission(previous) ? [[partTime, 'FAQ-131']]
+        : state(previous) === 'public' ? followups[previousId] ?? [] : [];
+      // Without a related topic, a bare "qiyabi" means the length of part-time study.
+      const route = [...contextual, ...aliases, [partTime, 'FAQ-102']].find(([pattern]) => pattern.test(q.replace(/^bes /u, '')));
       if (route && byId.has(route[1])) return answer(byId.get(route[1]));
       const input = terms(q);
       if (input.length < 2) return unavailable();

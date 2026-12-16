@@ -43,7 +43,7 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     let context = previousId;
     const answers = parts.map(part => {
       const result = local.answer(part, context);
-      if (result.kind === 'answer') context = result.id;
+      context = result.id ?? result.topicId ?? context;
       return result;
     });
     const matched = answers.filter(result => result.kind === 'answer').map(result => result.id);
@@ -80,8 +80,8 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     }
     const routing = { mode, plannedMode, related };
     if (presentation.length === 1) return { ...presentation[0], ...routing };
-    const last = answers.filter(result => result.kind === 'answer').at(-1);
-    return { kind: 'multiple', answers: presentation, id: last?.id, ...routing };
+    const last = answers.filter(result => result.id ?? result.topicId).at(-1);
+    return { kind: 'multiple', answers: presentation, id: last?.id ?? last?.topicId, ...routing };
   }
   return {
     topics: () => current().topics(),

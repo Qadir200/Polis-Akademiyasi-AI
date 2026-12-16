@@ -36,6 +36,7 @@ try {
   database.exec(`PRAGMA trusted_schema=OFF; PRAGMA secure_delete=ON; BEGIN IMMEDIATE;
     DELETE FROM admin_account; DELETE FROM faq_history; DELETE FROM request_totals; DELETE FROM topic_totals;
     DELETE FROM unanswered_totals; DELETE FROM ai_answer_totals; DELETE FROM ai_daily; DELETE FROM ai_minutes;
+    DROP TABLE IF EXISTS ai_latency;
     DELETE FROM wa_events; DELETE FROM wa_totals;
     UPDATE ai_settings SET body=json_set(body,'$.enabled',json('false'));
     UPDATE gemini_settings SET body=json_set(body,'$.enabled',json('false'));
