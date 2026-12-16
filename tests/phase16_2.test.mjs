@@ -42,7 +42,17 @@ async function rejects(t, output, reason, question = founded) {
   assert.equal(ai.admin().usage.modes['GROUNDED_REJECTED_' + reason], 1);
 }
 
-test('Grounded: düzgün cavab mənbə ilə göstərilir və əsas model işlədilir', async t => {
+test('Grounded: Gemini mini modeli işlədir, prompt bəli/xeyr qaydasını ehtiva edir', async t => {
+  const { ai, calls } = setup(t, { gemini: true, respond: () => reply('Bəli, Polis Akademiyası 1921-ci ildə təsis olunub.') });
+  const result = await ai.answer(founded);
+  assert.equal(calls[0].model, 'gemini-3.5-flash-lite');
+  assert.equal(calls[0].max_output_tokens, 400);
+  assert.equal(result.mode, 'MINI_AI');
+  assert.match(result.message, /^Bəli, /u);
+  assert.match(calls[0].instructions, /"Bəli, \.\.\." və ya "Xeyr, \.\.\." ilə başla/u);
+});
+
+test('Grounded: düzgün cavab mənbə ilə göstərilir, OpenAI-də əsas model işlədilir', async t => {
   const { ai, calls, config } = setup(t);
   const result = await ai.answer(founded);
   assert.equal(result.message, good);

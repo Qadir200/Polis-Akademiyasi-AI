@@ -47,8 +47,9 @@ const cost = (model, input, output) => Math.ceil(model.inputCostPerMillion * inp
 const retryable = error => (error?.status === 429 && error?.code !== 'insufficient_quota') || error?.status >= 500 ||
   ['APIConnectionError', 'APIConnectionTimeoutError'].includes(error?.name);
 
-// Grounded answers are longer than presentation plans and come from a reasoning model.
+// Grounded answers are longer than presentation plans.
 const groundedTimeoutMs = 20_000;
+const groundedOutputTokens = 400;
 const timedOut = error => error?.name === 'APIConnectionTimeoutError';
 const failure = error => timedOut(error) ? 'timeout' : error?.status === 429 ? 'rate_limit' : error?.status >= 500 ? 'server'
   : [401, 403, 404].includes(error?.status) ? 'access' : error?.status >= 400 ? 'request' : 'network';
@@ -107,8 +108,8 @@ export function createHybridAI(store, local, {
       const finish = (mode, presentation, source = plan) => local.finish(source, mode, presentation, record);
       const grounded = current.answerMode === 'grounded';
       if (!plan.apiEligible || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish();
-      // Grounded prose does not fit the mini models' output limit.
-      const modelId = grounded ? current.mainModel : current.autoRouting && plan.plannedMode === modes.MAIN_AI ? current.mainModel : current.miniModel;
+      // Grounded mode prefers the faster mini model when its output limit leaves room for prose.
+      const modelId = grounded ? (config.models[current.miniModel].maxOutputTokens >= groundedOutputTokens ? current.miniModel : current.mainModel) : current.autoRouting && plan.plannedMode === modes.MAIN_AI ? current.mainModel : current.miniModel;
       const matched = plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
       const records = [...new Set(matched)];
       const masked = grounded ? maskQuestion(question) : undefined;
