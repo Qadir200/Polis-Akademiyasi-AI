@@ -1,0 +1,31 @@
+[Unit]
+Description=Upload encrypted Polis Akademiyasi AI backups to off-host storage
+After=polis-ai-backup.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=polis-ai
+Group=polis-ai
+WorkingDirectory=/opt/polis-akademiyasi-ai
+EnvironmentFile=/etc/polis-ai/offsite.env
+ExecStartPre=/usr/bin/node /opt/polis-akademiyasi-ai/src/production-config.mjs offsite
+ExecStart=/usr/bin/rclone copy ${POLIS_BACKUP_OUTBOX} ${POLIS_BACKUP_REMOTE} --include=*.enc --immutable --checkers=4 --transfers=2 --retries=3 --log-level=NOTICE
+ExecStartPost=/usr/bin/rclone check ${POLIS_BACKUP_OUTBOX} ${POLIS_BACKUP_REMOTE} --include=*.enc --one-way --size-only
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/polis-akademiyasi-ai /var/lib/polis-ai/offsite
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+

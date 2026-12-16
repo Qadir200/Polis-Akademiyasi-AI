@@ -1,0 +1,184 @@
+# CLAUDE.md
+
+Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. Current scope is a local leadership demo (`VERSION`); real WhatsApp and public production are disabled.
+
+**Core principle: answers come only from approved FAQ records matched locally, and any LLM failure falls back to the local answer.** By default (`presentation`) the LLM never writes answers; it only returns a JSON presentation plan (order, label, review). The opt-in `grounded` mode is the one exception: the LLM writes the answer from the matched records, and a validator checks it before anyone sees it.
+
+## User preferences
+
+- Always talk to the user in Azerbaijani (Azərbaycan dili).
+- Before making changes, explain your plan.
+- Be economical with tokens: read only files relevant to the task, and don't read all 245 FAQ records. Keep reports short.
+
+## Working rules
+
+This is an existing project (started with Codex). Continue it; do not rebuild it or redo completed phases.
+
+**Do not change without explicit permission**
+- The frozen Demo V1.0 package in `release-artifacts/`.
+- The existing premium design (`public/`, WhatsApp simulator, admin panel).
+- FAQ records and their statuses. The user edits them in the admin panel, so counts will change over time; Claude never changes them without permission. Never reset the database.
+- AI model configuration (`config/model-config.json`).
+
+**Needs consent from an authorized administrator first**
+- Sending real WhatsApp messages, making paid API calls, or deploying.
+
+**Always**
+- Never read, print or share secrets. This includes `.env`; use `.env.example` to see which settings exist.
+- No unnecessary refactoring or dependencies.
+- Run only the tests relevant to a change; run the full `npm test` at the end of a phase. Never report an untested result as successful.
+- Update `PROJECT_STATE.md` after each phase (see the note on missing documents below).
+
+**Work pace**
+- Check FAQ counts, database and ZIP hashes, or run an end-to-end copy only when the task touches the database, FAQ, release or protected files. Do not repeat these checks for unrelated changes.
+- Do no extra work, audits or analysis that the task did not ask for. If you notice an important problem, do not fix it; mention it in one sentence in the report.
+
+## Project status (checked 2026-12-16)
+
+| Phase | Status | Evidence |
+|---|---|---|
+| 1–11: chat, SQLite, admin, AI routing, WhatsApp demo, queue, backup, deployment templates | Done | Reports in the 13 Dec backup folder |
+| 12–13: Gemini fix, hardening, demo-safe policy, production checks | Done | Code and `phase12_9_1`, `phase13` tests |
+| Demo V1.0 | FROZEN / READY, 15 Dec 2026 | Acceptance report in the release ZIP |
+| 15.1–15.2 Real WhatsApp technical prep + integration ("Real WhatsApp Phase 2") | Done according to the user's handover (40/40 target, 157/157 full); report missing | Post-freeze code: `WHATSAPP_PUBLIC_HOST`, `appsecret_proof`, verified connection states |
+| 15.3 Real WhatsApp Acceptance (live Meta connection) | **Not done.** A prompt was given to Codex; no report, code or test mentions 15.3 | Blocked on external items: Meta account, number verification (earlier SMS code never arrived), public HTTPS callback, webhook verify, `messages` subscription, consented test number |
+| Phase 16: OpenAI | Mock-tested only; report missing | `tests/phase16.test.mjs`. No evidence of a live API test |
+| 16.2: grounded answer mode | Done, off by default; mock-tested only | `tests/phase16_2.test.mjs` |
+| Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
+| 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
+
+- Full suite: 182/182 on 2026-12-16, after phase 16.2. Older reports say 143, 155 or 157.
+- Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
+- Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
+- Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
+- **Cost risk:** the 13 Dec PROJECT_STATE says `.env` then selected Gemini with `POLIS_GEMINI_AUTHORIZED=1` and a key set, and the current `.env` has the same size and timestamp. So `START.bat --with-env` may make paid Gemini calls for non-exact questions. Get administrator consent before starting with `--with-env`, or start without it.
+- The handover calls OpenAI the main AI provider, but `.env.example` and the saved settings point to Gemini; OpenAI is only mock-tested.
+
+**Next step:** see `PROJECT_STATE.md`. Live Meta work needs administrator consent.
+
+**Still open before production:** content sign-off (18 needs_review records, 92 published records tied to 2026/2027), the organization's written approval, server/DNS/TLS/firewall, Meta account and webhook subscription, a consented live message test, an off-site restore drill and monitoring alerts.
+
+### Missing documents
+
+The project folder has no `.md` files except this one and `PROJECT_STATE.md` (recreated on 2026-12-16). Surviving copies:
+- `release-artifacts/*.zip`: README, ARCHITECTURE, DEVELOPER_GUIDE, TECHNICAL_HANDOVER, FINAL_DEMO_ACCEPTANCE_REPORT, DATABASE_DOCUMENTATION, API_REFERENCE, OPERATIONS_GUIDE, REAL_WHATSAPP_READINESS_CHECKLIST and others. Read them without modifying the ZIP. They describe the old flat layout.
+- `..\Polis-Akademiyasi-AI-BACKUP-13-12-2026\`: AGENTS.md, PROJECT_STATE.md (13 Dec, phase 12.2.3, 143 tests, outdated), FINAL_REPORT (10.3+11), phase 1–10 reports, VPS_DEPLOYMENT, WHATSAPP_SETUP. `..\Polis-Akademiyasi-AI - BACKUP\` is older (phases 1–8). Both backups are read-only; never modify them.
+- AGENTS.md rules (carried over): work only in this folder; read only task-relevant files; minimal targeted changes; no needless dependencies or paid services; run related tests plus a final regression; short reports; update PROJECT_STATE.md after each phase; never trade safety or correctness for tokens.
+- Never reproduce `WhatsApp AI Assistant üçün davranış və cavablandırma qaydaları.md` (in the backups) as new rules without asking; it is the original answer-behaviour spec.
+- Not found anywhere: DEMO_V1_RELEASE_REPORT, DESIGN_SYSTEM, REAL_WHATSAPP_PHASE_1/2/3_REPORT, OPENAI_PHASE_16_REPORT, DEEP_AUDIT/POST_AUDIT/PRODUCTION_READINESS/FINAL_PRE_LAUNCH reports, CONTENT_APPROVAL, RELEASE_BLOCKERS, DEMO_FINAL_REPORT, WHATSAPP_FIRST_PREMIUM_DESIGN_V1_REPORT and DEPLOYMENT_GUIDE.
+- The ZIP also has ADMIN_GUIDE, CHANGELOG, DEMO_CONTENT_POLICY, DEMO_RISKY_TOPICS, DEMO_SAFE_FAQ_LIST, DEMO_TO_PRODUCTION, INSTALLATION_GUIDE, PORTABLE_DEMO_INSTALL, TROUBLESHOOTING.
+
+## Local run (as used in the handover)
+
+```powershell
+$env:PORT = '49213'
+.\START.bat --with-env     # see the cost risk above
+```
+Chatbot `http://127.0.0.1:49213/`, admin `/admin/` (WhatsApp simulator is in admin → WhatsApp), `/healthz`, `/readyz`. Without `PORT` the default is 8765.
+
+## Design
+
+Premium design is a priority; do not change it without explicit permission. WhatsApp simulator (`public/admin.css`, `.wa-phone`) imitates WhatsApp colours (light `#efeae2`/`#075e54`, dark `#0b141a`/`#202c33`). Admin tokens in `public/admin.css` `:root`: ink `#142641`, accent `#193c6d`, muted `#465b78`, gold `#be9849`, line `#ccd6e7`; dark theme background `#101a2c`. The handover's palette (`#0B1628`, `#142B49`, `#2563EB`, `#C5A66A`, `#F4F7FB`) does **not** appear in the code; DESIGN_SYSTEM.md is missing. Never add fake emblems, badges, statistics or connection statuses, and never present simulator features as real WhatsApp ones.
+
+## Commands
+
+Node >= 22.13 (uses `node:sqlite`), ES modules, no build step or linter. The only npm dependency is `openai`. Excel import/export needs `python` on PATH (standard library only).
+
+```powershell
+npm start                                   # http://127.0.0.1:8765/, admin at /admin; does NOT load .env
+.\START.bat --with-env                      # same, but loads .env
+npm test                                    # all tests (node --test)
+node --test tests/phase4.test.mjs           # one file
+node --test --test-name-pattern="Gemini" tests/phase4.test.mjs
+
+.\scripts\CREATE_ADMIN.ps1 -Username name   # interactive password prompt, run by a person
+node src/faq-admin.mjs stats                # also: unanswered, add, edit, approve, archive, backup
+node src/faq-restore.mjs <faq-backup-*.sqlite>    # writes a new faq-restored-*.sqlite
+node src/backup-operations.mjs create       # or: check
+node src/operations-check.mjs readiness     # or: liveness, backup, snapshot (default PORT here is 49213)
+```
+
+- If the default port is taken, the server picks a free one and prints it. An explicit `PORT` gets no such fallback.
+- `POLIS_FAQ_STORE=memory` runs the server on a throwaway in-memory DB seeded from JSON.
+- `POLIS_FAQ_RESTORE_FILE=<faq-restored-*.sqlite>` runs against a restored copy.
+
+## Request flow
+
+`POST /api/answer` → `hybrid-ai.answer` → `rag-service.plan` → `answer-provider` (matching) → optional LLM → `rag-service.finish` (records anonymous totals)
+
+| Module (`src/`) | Role |
+|---|---|
+| `server.mjs` | HTTP server, wiring, static asset allowlist. Binds to 127.0.0.1 only and checks Host/Origin |
+| `answer-provider.mjs` | Text normalization, PII/restricted-input blocking, exact, alias and fuzzy matching, fallback replies |
+| `rag-service.mjs` | Splits multi-part questions, gathers evidence, picks the planned mode, validates model config |
+| `hybrid-ai.mjs` | LLM gating, budget reservation, retry, output validation, caching |
+| `grounded-answer.mjs` | Grounded mode: Azerbaijani system prompt, JSON schema, question masking, output validator |
+| `openai-provider.mjs`, `gemini-provider.mjs` | Adapters. Payloads are in OpenAI Responses form; the Gemini adapter translates them |
+| `faq-repository.mjs` | Loads the JSON seed; `publicationState()` decides `public`, `stale` or `withheld` |
+| `faq-store.mjs` | SQLite schema and all DB access, FAQ validation, history, backup |
+| `faq-db-paths.mjs` | Data directory, snapshot filenames, legacy DB migration |
+| `admin-api.mjs`, `admin-auth.mjs` | Admin routes; scrypt passwords, in-memory 1-hour sessions, login throttling |
+| `whatsapp-service.mjs` | Webhook, conversation composition, queue worker |
+| `whatsapp-queue-store.mjs`, `whatsapp-transport.mjs`, `whatsapp-menu.mjs` | Durable queue, Graph API/demo transport, az/en/ru menus |
+| `faq-restore.mjs`, `backup-operations.mjs`, `deployment-integrity.mjs`, `production-config.mjs`, `operations-check.mjs` | Operations CLIs used by systemd units |
+| `semantic-search.mjs` | Placeholder for embeddings; not wired into the server |
+
+`public/` holds framework-free frontend code. The CSP is `default-src 'self'`, so no inline scripts/styles or CDN assets. New files must also be added to the `assets` list in `server.mjs`.
+
+### Modes
+
+- `LOCAL_FAQ`: exact matches, blocked input or not enough evidence. No API call.
+- `MINI_AI`: a simple, non-exact question.
+- `MAIN_AI`: multi-part, or 22+ words.
+
+These modes describe routing. Separately, the admin setting `answerMode` picks what the LLM does:
+
+- `presentation` (default): ordering and labels only. The setting is omitted from the saved row, because `reserveAi` compares the stored JSON with the current settings and older rows do not have it.
+- `grounded`: the LLM gets the masked question and the matched records (not the related ones) and returns `{ answer, faq_ids, insufficient }`. It always uses the main model, since 160 output tokens is too short for most answers. `checkGrounded` rejects unknown or missing FAQ IDs, and any number, date, link, phone, email, month or spelled-out number not found in the records. It does **not** catch changed meaning (for example a dropped condition or a flipped negation), so people must review real answers before public use. `insufficient` shows the standard "unavailable" reply. Outcomes are counted as `GROUNDED_*` in `ai_answer_totals`.
+
+An LLM call needs all of: every part of the question answered locally, AI enabled in admin settings, `POLIS_<PROVIDER>_AUTHORIZED=1`, and an API key. `POLIS_AI_PROVIDER` defaults to `openai` in code, while `.env.example` sets `gemini`. Models, prices and limits live in `config/model-config.json`; budgets are tracked in micro-USD.
+
+## FAQ data
+
+- `data/FAQ_MASTER.json` (245 records, categories A–F) **only seeds an empty database**. After that the source of truth is `faq-local.sqlite`, so editing the JSON does not change an existing install. Use the admin panel or `faq-admin.mjs`.
+- Every add, edit or import resets a record to `needs_review`/`unverified`. It goes public only after approval.
+- Sources must be HTTPS on `pa.edu.az`, `mia.gov.az`, `dim.gov.az` or `e-qanun.az`.
+- Every change bumps `revision`, which invalidates the index and AI cache. Admin edits send the expected revision for optimistic locking.
+- Restore requires FAQ-001 to FAQ-245 to exist, so archive records rather than deleting them.
+- Demo-safe mode is **on by default** (`POLIS_DEMO_SAFE_CONTENT=0` disables it). It holds back every 2026/2027 record and anything not `verified`. Check this first when a published answer doesn't show.
+
+**Yearly update:** dates use Asia/Baku and the academic year rolls over on 1 September. These are hardcoded: `admissionDeadlines` and the FAQ-ID sets in `faq-repository.mjs`, the `2026/2027` check in `answer-provider.mjs`, and `current_academic_year` in the seed metadata. FAQ IDs are also hardcoded in the `aliases`, `followups` and `examples` tables in `answer-provider.mjs`.
+
+## WhatsApp
+
+- The webhook verifies the HMAC signature and the business/phone IDs, then queues AES-256-GCM-encrypted messages in SQLite. The key is derived from the app secret plus both IDs, so changing any of them makes queued messages unreadable.
+- An ambiguous send is marked `uncertain` and **never resent**, to avoid duplicates. Only a 429 is retried, once.
+- `demo` mode uses a fake transport and never calls an LLM. The admin simulator is local too, but it does call the LLM (paid) when AI is enabled and `answerMode` is `grounded`. `real` mode also needs `WHATSAPP_REAL_AUTHORIZED=1`, an access token and a public host.
+- The FAQ is Azerbaijani only. English and Russian get translated menus and a few aliased questions, not translated answers.
+
+## Rules to preserve
+
+- Never send context IDs or WhatsApp identifiers to an LLM. Send only approved FAQ content, with one exception approved by the user for `grounded` mode: the current question, after it passes `blockedInput` and goes through `maskQuestion` (numbers, phones, emails and links masked, 300 characters). Never store or log it; the cache key holds only an HMAC of it. `presentation` mode sends no user text.
+- Do not store or log question text. Statistics are aggregate counts, and WhatsApp event IDs are stored as HMAC digests.
+- Run user input through `blockedInput`/`blocked` before using it.
+- Requests carrying `X-Polis-Public-Ingress` (set by Caddy) may reach only `/healthz` and `/webhooks/whatsapp`. Admin and chat stay local.
+- Backups and restores clear queued message payloads. Restores also switch AI and WhatsApp off.
+- User-facing text and error messages are in Azerbaijani; identifiers and code comments are in English.
+
+## Tests
+
+- Tests make no real API calls: pass fakes through the options of `createHybridAI`, `createWhatsappService` and the provider/transport factories (`env`, `provider`, `clock`, `date`, `fetchImpl`).
+- Use `openFaqStore({ memory: true })`. `backup()` and restore still write real files to the data directory, which is the project root unless `POLIS_DATA_DIR` is set.
+- Test runs leave `faq-restored-*.sqlite-shm`/`-wal` files in the project root. Without a matching `.sqlite` file they are leftovers. Never delete the `-wal`/`-shm` files of `faq-local.sqlite`.
+
+## Deployment
+
+Target: a Linux VPS with the systemd units in `deploy/`, Caddy in front (`Caddyfile.production.example`), port 49213, code in `/opt/polis-akademiyasi-ai` (read-only) and data in `/var/lib/polis-ai`. The units cover the app, daily encrypted backups, off-site copy through rclone, and monitoring.
+
+At startup the app is checked against an integrity manifest. Add new runtime files to `runtimeFiles` in `src/deployment-integrity.mjs`, and regenerate the manifest on each deploy.
+
+### Paths and the release script
+
+- `tests/phase16_1.test.mjs` checks that every project file named in an `Exec*` line of `deploy/*.service` exists. The units have not been run on a real server since the move to `src/`.
+- `node scripts/build-demo-release.mjs <new stage folder> <backup.sqlite>` builds an unzipped package. It takes the project root from its own location and refuses to write into `release-artifacts/` or an existing folder.
+- The script reads the project's `.env` to check that no secret ended up in the package, and reports only the variable name. To avoid reading the real `.env`, run it from a temporary copy of the project without that file.

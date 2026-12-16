@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs';
+import { createLocalProvider } from './answer-provider.mjs';
+import { bakuDate } from './faq-repository.mjs';
+
+export const modes = Object.freeze({ LOCAL_FAQ: 'LOCAL_FAQ', MINI_AI: 'MINI_AI', MAIN_AI: 'MAIN_AI' });
+export function readModelConfig() {
+  const config = JSON.parse(readFileSync(new URL('../config/model-config.json', import.meta.url), 'utf8'));
+  if (!Number.isInteger(config.evidenceLimit) || config.evidenceLimit < 1 || config.evidenceLimit > 8 ||
+      !Number.isInteger(config.evidenceCharacters) || config.evidenceCharacters < 1 || config.evidenceCharacters > 8000 ||
+      !Number.isSafeInteger(config.maxInputTokens) || config.maxInputTokens < 128 || config.maxInputTokens > 10000 ||
+      !Number.isSafeInteger(config.maxApiAttemptsPerMinute) || config.maxApiAttemptsPerMinute < 1 ||
+      config.maxApiAttemptsPerMinute > 120 ||
+      !config.models || !config.gemini?.models ||
+      ![...Object.values(config.models), ...Object.values(config.gemini.models)].every(model => [modes.MINI_AI, modes.MAIN_AI].includes(model.mode) &&
+        Number.isSafeInteger(model.maxOutputTokens) && model.maxOutputTokens >= 32 && model.maxOutputTokens <= 1000 &&
+        [model.inputCostPerMillion, model.outputCostPerMillion].every(value => Number.isFinite(value) && value > 0))) {
+    throw new Error('Model konfiqurasiyasında sübut hədləri uyğun deyil.');
+  }
+  return config;
+}
+
+function splitQuestions(question) {
+  return question.split(/(?:\?|\n|;)\s*|(?:,?\s+)(?:həmçinin|və)(?=\s+(?:necə|nə vaxt|neçə|hara|harada|hansı|niyə|bəs)(?!\p{L}))/iu)
+    .map(value => value.trim()).filter(Boolean);
+}
+
+export function createRagService(store, { date = bakuDate, config = readModelConfig(), demoSafe = false } = {}) {
+  let snapshot, provider, categories;
+  const counts = { outcomes: {}, planned: {}, usage: { inputTokens: 0, outputTokens: 0, estimatedCost: 0 } };
+  const add = (bucket, key) => { bucket[key] = (bucket[key] ?? 0) + 1; };
+  function current() {
+    if (!snapshot || store.revision() !== snapshot.revision) {
+      snapshot = store.snapshot();
+      provider = createLocalProvider(snapshot, date, { demoSafe });
+      categories = new Map(snapshot.faqs.map(row => [row.id, row.category_code]));
+    }
+    return provider;
+  }
+  function plan(question, previousId) {
+    const local = current();
+    const fragments = local.blocked(question) || local.isExact(question) ? [question] : splitQuestions(question);
+    const parts = fragments.length >= 2 && fragments.length <= 4 ? fragments : [question];
+    let context = previousId;
+    const answers = parts.map(part => {
+      const result = local.answer(part, context);
+      if (result.kind === 'answer') context = result.id;
+      return result;
+    });
+    const matched = answers.filter(result => result.kind === 'answer').map(result => result.id);
+    const related = matched.length
+      ? [...new Set(matched.flatMap(id => local.related(id, config.evidenceLimit)))].filter(id => !matched.includes(id))
+        .slice(0, config.evidenceLimit)
+      : [];
+    const evidence = [];
+    let size = 0;
+    if (matched.length && matched.length === answers.length) {
+      for (const id of new Set([...matched, ...related])) {
+        const record = local.publicRecord(id);
+        if (!record || local.blocked(record.question) || local.blocked(record.answer)) continue;
+        const characters = JSON.stringify(record).length;
+        if (size + characters > config.evidenceCharacters) continue;
+        evidence.push(record);
+        size += characters;
+        if (evidence.length >= config.evidenceLimit) break;
+      }
+    }
+    const hasEvidence = matched.length > 0 && matched.every(id => evidence.some(record => record.id === id));
+    const complex = parts.length > 1 || question.trim().split(/\s+/u).length >= 22;
+    const plannedMode = !hasEvidence || (parts.length === 1 && local.isExact(question))
+      ? modes.LOCAL_FAQ : complex ? modes.MAIN_AI : modes.MINI_AI;
+    return { answers, related, evidence, plannedMode, revision: snapshot.revision, date: date(),
+      apiEligible: hasEvidence && !parts.every(part => local.isExact(part)) };
+  }
+  function finish({ answers, related, plannedMode }, mode = modes.LOCAL_FAQ, presentation = answers, record = true) {
+    if (record) {
+      const outcomes = answers.map(result => result.kind);
+      store.recordRequest(outcomes, answers.filter(item => item.kind === 'answer').map(item => categories.get(item.id)), mode);
+      for (const kind of outcomes) add(counts.outcomes, kind);
+      add(counts.planned, plannedMode);
+    }
+    const routing = { mode, plannedMode, related };
+    if (presentation.length === 1) return { ...presentation[0], ...routing };
+    const last = answers.filter(result => result.kind === 'answer').at(-1);
+    return { kind: 'multiple', answers: presentation, id: last?.id, ...routing };
+  }
+  return {
+    topics: () => current().topics(),
+    plan,
+    finish,
+    unavailable: () => current().unavailable(),
+    answer: (question, previousId) => finish(plan(question, previousId)),
+    metrics: () => structuredClone(counts),
+  };
+}

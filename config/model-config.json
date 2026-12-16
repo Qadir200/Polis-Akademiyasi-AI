@@ -1,0 +1,28 @@
+{
+  "evidenceLimit": 4,
+  "evidenceCharacters": 3200,
+  "maxInputTokens": 5000,
+  "maxApiAttemptsPerMinute": 10,
+  "defaults": {
+    "enabled": false,
+    "autoRouting": true,
+    "miniModel": "gpt-5.4-mini",
+    "mainModel": "gpt-6.2-sol",
+    "dailyUsd": 1,
+    "monthlyUsd": 10
+  },
+  "gemini": {
+    "miniModel": "gemini-3.5-flash-lite",
+    "mainModel": "gemini-3.8-flash",
+    "models": {
+      "gemini-3.5-flash-lite": { "mode": "MINI_AI", "effort": "minimal", "maxOutputTokens": 160, "inputCostPerMillion": 0.30, "outputCostPerMillion": 2.50 },
+      "gemini-3.8-flash": { "mode": "MAIN_AI", "effort": "low", "maxOutputTokens": 640, "inputCostPerMillion": 1.50, "outputCostPerMillion": 7.50 }
+    }
+  },
+  "models": {
+    "gpt-5.4-mini": { "mode": "MINI_AI", "effort": "none", "maxOutputTokens": 160, "inputCostPerMillion": 0.75, "outputCostPerMillion": 4.50 },
+    "gpt-6-luna": { "mode": "MINI_AI", "effort": "none", "maxOutputTokens": 160, "inputCostPerMillion": 0.10, "outputCostPerMillion": 0.50 },
+    "gpt-6.2-sol": { "mode": "MAIN_AI", "effort": "low", "maxOutputTokens": 640, "inputCostPerMillion": 2, "outputCostPerMillion": 10 },
+    "gpt-6.2-astra": { "mode": "MAIN_AI", "effort": "low", "maxOutputTokens": 640, "inputCostPerMillion": 8, "outputCostPerMillion": 40 }
+  }
+}

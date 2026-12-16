@@ -1,0 +1,2 @@
+# Keep bytes as they are: deployment integrity hashes depend on them.
+* -text

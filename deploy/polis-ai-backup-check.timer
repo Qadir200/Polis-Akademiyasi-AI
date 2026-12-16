@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodic Polis Akademiyasi AI backup health check
+
+[Timer]
+OnBootSec=15m
+OnUnitActiveSec=6h
+Persistent=true
+RandomizedDelaySec=10m
+Unit=polis-ai-backup-check.service
+
+[Install]
+WantedBy=timers.target

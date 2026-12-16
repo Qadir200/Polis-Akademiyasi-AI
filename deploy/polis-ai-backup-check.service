@@ -1,0 +1,34 @@
+[Unit]
+Description=Polis Akademiyasi AI backup age and integrity check
+After=polis-ai-backup.service
+
+[Service]
+Type=oneshot
+User=polis-ai
+Group=polis-ai
+WorkingDirectory=/opt/polis-akademiyasi-ai
+Environment=POLIS_DATA_DIR=/var/lib/polis-ai
+EnvironmentFile=/etc/polis-ai/backup.env
+ExecStartPre=/usr/bin/node /opt/polis-akademiyasi-ai/src/deployment-integrity.mjs verify /etc/polis-ai/app-integrity.json
+ExecStart=/usr/bin/node /opt/polis-akademiyasi-ai/src/backup-operations.mjs check
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+StateDirectory=polis-ai
+StateDirectoryMode=0700
+ReadOnlyPaths=/opt/polis-akademiyasi-ai
+ReadWritePaths=/var/lib/polis-ai
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native

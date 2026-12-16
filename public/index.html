@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polis Akademiyası · Lokal demo</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="chat" aria-labelledby="title">
+    <header class="top">
+      <div>
+        <h1 id="title">Polis Akademiyası</h1>
+        <p>Brauzer demosu · WhatsApp-a bağlı deyil · dəyişə bilən qəbul məlumatları məhduddur</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="theme" aria-pressed="false">Qaranlıq rejim</button>
+        <button type="button" id="reset">Yeni söhbət</button>
+      </div>
+    </header>
+    <nav class="topics" aria-label="Mövzular">
+      <div class="chips" id="topics"></div>
+      <div class="chips" id="questions" hidden></div>
+    </nav>
+    <section id="messages" class="messages" role="log" aria-label="Söhbət"></section>
+    <div id="typing" role="status" class="typing" hidden>Yazılır…</div>
+    <footer>
+      <form id="form">
+        <label for="question" class="sr-only">Sualınız</label>
+        <input id="question" maxlength="500" placeholder="Sualınızı yazın…" autocomplete="off" spellcheck="false" autocorrect="off" required aria-describedby="privacy">
+        <button id="send" type="submit">Göndər</button>
+      </form>
+      <p id="privacy">Demo məlumat xarakterlidir. Dəyişə bilən qəbul məlumatları rəsmi təsdiqədək göstərilmir. FİN və sənəd nömrəsi paylaşmayın.</p>
+    </footer>
+  </main>
+</body>
+</html>

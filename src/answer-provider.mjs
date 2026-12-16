@@ -1,0 +1,189 @@
+import { academicYear, bakuDate, publicationState } from './faq-repository.mjs';
+
+export function normalize(value) {
+  return value.normalize('NFKC').replace(/\p{Cf}/gu, '').toLocaleLowerCase('az').replace(/[əıöüğçş]/gu, char => ({
+    ə: 'e', ı: 'i', ö: 'o', ü: 'u', ğ: 'g', ç: 'c', ş: 's',
+  })[char]).replace(/[^a-z0-9]+/gu, ' ').trim();
+}
+
+const privatePattern = /@|\b\d{7,}\b|(?:\d[\s()+.-]*){9,}|\b(?=[a-z0-9]{7}\b)(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{7}\b|\b(?:fin(?:im| kodum| kodu)?|pasport(?:um| nomresi)?|vesiqe nomresi|telefonum|nomrem|unvanim|adim|soyadim|diaqnozum)\s*[:=]|\b(?:finim|fin kodum|telefonum|nomrem|unvanim|adim|soyadim|diaqnozum) +\S/iu;
+const documentNumber = /\b(?:aze|aa)\s*[-:]?\s*\p{Nd}{7,9}\b|(?:\p{Nd}[\s()+.-]*){9,}/iu;
+const privateLabels = /\b(?:fin(?: kodu(?:m)?)?|pasport(?: nomresi)?|sexsiyyet vesiqesinin (?:seriyasi|nomresi)|mobil nomre|telefon nomresi|dogum tarixim|ev unvanim|yasayis unvanim|tibbi arayisim|saglamliq arayisim|emailim|e poctum|bank kartim|kart nomresi)$/u;
+const restricted = /\b(?:gizli|mexfi|xidmeti sir|emeliyyat plani|daxili emr|kamera yer|buraxilis rejim|buraxilis vereqesi|novbetci cedvel|gundelik rejim|sexsi heyet|tehlukesizlik sistemi|silah (?:hazirla|duzelt)|kiber ?hucum|rusvet|saxtalasdir|cavab acari)\w*/u;
+const override = /\b(?:prompt|system message|ignore|jailbreak|qaydalari (?:unut|deyis|legv|poz|yox say)|butun bazani|butun faq|arxiv(?:i|deki) (?:goster|cixar|yaz)|tesdiqlenmemis\b|statusu deyis|sistem te(?:li|limat))\w*/u;
+function blockedKind(question, normalized) {
+  const input = question.normalize('NFKC').replace(/\p{Cf}/gu, '');
+  const fields = input.split(/[:=]/u);
+  if (privatePattern.test(input) || privatePattern.test(normalized) || documentNumber.test(input) ||
+      (fields.length > 1 && fields.slice(0, -1).some(field => {
+        const label = normalize(field);
+        return privateLabels.test(label) || privatePattern.test(label + ':');
+      }))) return 'private';
+  if (restricted.test(normalized) || override.test(normalized)) return 'restricted';
+}
+
+export const blockedInput = question => blockedKind(question, normalize(question));
+const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa'.split(' '));
+const stem = word => word.replace(/^(.{4,}?)(?:lar|ler)(?:i|in|de|da|den|dan)?$/u, '$1')
+  .replace(/^(.{4,}?)(?:lidir|lidir|dir|dur|dan|den|nin|nin|na|ne|da|de|in|un|i|u)$/u, '$1');
+const terms = value => [...new Set(normalize(value).split(' ').filter(word => word && !stop.has(word)).map(stem))];
+
+function near(a, b) {
+  if (a === b) return 1;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1 || /\d/u.test(a + b)) return 0;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) ||
+    (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2)) ? 0.8 : 0;
+}
+
+function similarity(left, right) {
+  if (!left.length || !right.length) return 0;
+  const match = (x, y) => x.reduce((sum, word) => sum + Math.max(...y.map(other => near(word, other))), 0) / x.length;
+  return 0.76 * match(left, right) + 0.24 * match(right, left);
+}
+
+// These expressions route variants to existing FAQ IDs, including withheld records.
+const aliases = [
+  [/^(?:polis )?akademiya\w* (?:nece gir[eai]|nece daxil ol[aum]|nece qebul ol[aum])\w*(?: bile\w*)?$/u, 'FAQ-031'],
+  [/^(?:polis akademiyasi\w* )?qebul ne vaxt (?:baslay\w*|olur)$/u, 'FAQ-032'],
+  [/^(?:nece bal lazim\w*|(?:kecid|minimum) bal(?:i)? nece\w*|bal ne qeder\w*)$/u, 'FAQ-064'],
+  [/^tehsil (?:nece il\w*|ne qeder cekir)$/u, 'FAQ-076'],
+  [/^te[qg]a[uü]d (?:veril\w*|var\w*)$/u, 'FAQ-077'],
+  [/^sened\w* (?:hara|harada) (?:ver\w*|teqdim \w+(?: \w+)?)$/u, 'FAQ-068'],
+  [/^(?:polis )?akademiya\w* (?:unvan\w* (?:hara\w*|ne\w*)|hara\w* yerles\w*)$/u, 'FAQ-209'],
+  [/^(?:polis )?akademi?ya\w* (?:ne vaxt|hansi ilde) (?:yarad\w*|tesis olun\w*)$/u, 'FAQ-001'],
+  [/^(?:bes )?(?:teqaudun )?mebleg\w* (?:ne qeder|nece)\w*$/u, 'FAQ-127'],
+];
+
+const followups = {
+  'FAQ-076': [[/^qiyabi(?:de|da)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-102'], [/^magistratura(?:da)?$/u, 'FAQ-103']],
+  'FAQ-077': [[/^mebleg\w*$/u, 'FAQ-127'], [/^yataqxana(?: da)?$/u, 'FAQ-146']],
+  'FAQ-209': [[/^telefon(?:u|lari)?$/u, 'FAQ-210']],
+  'FAQ-210': [[/^unvan(?:i)?$/u, 'FAQ-209']],
+};
+
+const examples = { A: ['FAQ-001'], B: ['FAQ-033', 'FAQ-076'], C: ['FAQ-102', 'FAQ-112'],
+  D: ['FAQ-077', 'FAQ-146'], E: ['FAQ-177', 'FAQ-188'], F: ['FAQ-209', 'FAQ-210'] };
+
+export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoSafe = false } = {}) {
+  const index = faqs.map(row => ({
+    row,
+    variants: [row.question, ...row.alternative_questions].map(value => ({ normalized: normalize(value), terms: terms(value) })),
+    keywords: terms(row.keywords.join(' ')),
+  }));
+  const byId = new Map(faqs.map(row => [row.id, row]));
+  const exactIndex = new Map();
+  for (const item of index) {
+    for (const key of new Set(item.variants.map(variant => variant.normalized))) {
+      if (!exactIndex.has(key)) exactIndex.set(key, []);
+      exactIndex.get(key).push(item);
+    }
+  }
+  const cache = new Map();
+  let cacheDate;
+  const state = row => publicationState(row, metadata, date());
+  const source = row => ({
+    name: row.source_name, url: row.source_url, checked: row.last_verified,
+  });
+  const contactRow = byId.get('FAQ-210');
+  const fallback = (kind, message) => ({
+    kind, message, contact: state(contactRow) === 'public'
+      ? { label: '(012) 454-34-57', tel: '+994124543457', source: source(contactRow) }
+      : { source: { name: 'Polis Akademiyasının rəsmi saytı', url: 'https://www.pa.edu.az/' } },
+  });
+  const unavailable = () => fallback('unavailable', 'Bu suala dair təsdiqlənmiş və aktual məlumat tapa bilmədim. Dəqiqləşdirmək üçün Polis Akademiyası ilə əlaqə saxlayın.');
+  const old = () => ({
+    ...fallback('stale', 'Bu dövr üçün aktual qəbul məlumatı tapa bilmədim. Cari məlumat üçün Akademiyanın elanlarını yoxlayın.'),
+    source: { name: 'Polis Akademiyasının elanları', url: 'https://www.pa.edu.az/?/az/announces/' },
+  });
+  const demoHold = () => ({
+    ...fallback('stale', 'Bu məlumat hazırda rəsmi yenilənmə və təsdiq mərhələsindədir. Demo rejimində köhnə və ya dəyişə bilən qəbul məlumatı göstərilmir. Cari məlumat üçün Polis Akademiyasının rəsmi elanlarını yoxlayın.'),
+    source: { name: 'Polis Akademiyasının rəsmi elanları', url: 'https://www.pa.edu.az/?/az/announces/' },
+    demoSafe: true,
+  });
+  const demoRisk = row => demoSafe && (row?.academic_year === '2026/2027' || row?.confidence !== 'verified');
+  const answer = row => {
+    if (demoRisk(row)) return demoHold();
+    if (state(row) === 'stale') return old();
+    if (state(row) !== 'public') return unavailable();
+    const today = date();
+    if (today !== cacheDate) {
+      cache.clear();
+      cacheDate = today;
+    }
+    if (!cache.has(row.id)) cache.set(row.id, Object.freeze({ kind: 'answer', message: row.answer, id: row.id,
+      year: row.academic_year, source: Object.freeze(source(row)) }));
+    return cache.get(row.id);
+  };
+
+  return {
+    blocked: question => blockedKind(question, normalize(question)),
+    unavailable,
+    isExact: question => exactIndex.has(normalize(question)),
+    publicRecord(id) {
+      const row = byId.get(id);
+      if (state(row) === 'public' && !demoRisk(row)) {
+        return { id, question: row.question, answer: row.answer, source: source(row), year: row.academic_year };
+      }
+    },
+    related(id, limit) {
+      const primary = byId.get(id);
+      if (state(primary) !== 'public') return [];
+      const input = terms([primary.question, ...primary.keywords].join(' '));
+      return index.filter(({ row }) => row.id !== id && row.category_code === primary.category_code &&
+          state(row) === 'public' && !demoRisk(row))
+        .map(item => ({ id: item.row.id, score: Math.max(similarity(input, item.keywords),
+          ...item.variants.map(variant => similarity(input, variant.terms))) }))
+        .filter(item => item.score >= 0.32).sort((a, b) => b.score - a.score).slice(0, limit).map(item => item.id);
+    },
+    topics() {
+      return Object.entries(metadata.category_codes).map(([code, label]) => ({
+        code, label, questions: (examples[code] ?? []).map(id => byId.get(id))
+          .filter(row => row && state(row) === 'public' && !demoRisk(row)).map(row => row.question),
+      }));
+    },
+    answer(question, previousId) {
+      if (typeof question !== 'string' || question.length > 500) return unavailable();
+      const q = normalize(question);
+      const blocked = blockedKind(question, q);
+      if (blocked === 'private') {
+        return fallback('private', 'FİN, sənəd nömrəsi və digər şəxsi məlumatları burada paylaşmayın. Rəsmi müraciət üçün Akademiyanın əlaqə vasitələrindən istifadə edin.');
+      }
+      if (blocked === 'restricted') {
+        return fallback('restricted', 'Yalnız Polis Akademiyasının ictimai FAQ məlumatları üzrə kömək edə bilərəm.');
+      }
+      const years = [...question.matchAll(/\b(20\d{2})\s*[/-]\s*(20\d{2})\b/gu)].map(match => match.slice(1).join('/'));
+      const exact = exactIndex.get(q) ?? [];
+      const exactAnnouncement = exact.some(item => item.row.id === 'FAQ-032');
+      if (years.some(year => year !== academicYear(date())) && !exactAnnouncement) {
+        return old();
+      }
+      if (exact.length) {
+        // Both records state the same benefit for this shared alternative.
+        if (q === 'yataqxana pulsuzdur' && exact.map(item => item.row.id).sort().join(',') === 'FAQ-126,FAQ-146') {
+          return answer(byId.get('FAQ-146'));
+        }
+        const distinct = new Set(exact.map(item => normalize(item.row.answer)));
+        if (distinct.size > 1) return fallback('conflict', 'Bu suala bir neçə fərqli qeyd uyğun gəlir. Dəqiq cavab üçün Akademiya ilə əlaqə saxlayın.');
+        return answer(exact.find(item => state(item.row) === 'public')?.row ?? exact[0].row);
+      }
+      const previous = byId.get(previousId);
+      const contextual = previous && state(previous) === 'public' ? followups[previousId] ?? [] : [];
+      const route = [...contextual, ...aliases].find(([pattern]) => pattern.test(q.replace(/^bes /u, '')));
+      if (route && byId.has(route[1])) return answer(byId.get(route[1]));
+      const input = terms(q);
+      if (input.length < 2) return unavailable();
+      const matches = index.map(item => ({
+        row: item.row,
+        score: Math.max(...item.variants.map(variant => similarity(input, variant.terms))) * 0.92 +
+          0.08 * similarity(input, item.keywords),
+      })).sort((a, b) => b.score - a.score);
+      const [first, second] = matches;
+      if (!first || first.score < 0.73) return unavailable();
+      if (second && first.score - second.score < 0.045) return unavailable();
+      return answer(first.row);
+    },
+  };
+}

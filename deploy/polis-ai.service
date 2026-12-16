@@ -1,0 +1,48 @@
+[Unit]
+Description=Polis Akademiyasi AI backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=polis-ai
+Group=polis-ai
+WorkingDirectory=/opt/polis-akademiyasi-ai
+Environment=NODE_ENV=production
+Environment=PORT=49213
+Environment=POLIS_DATA_DIR=/var/lib/polis-ai
+Environment=POLIS_SECURE_COOKIES=0
+EnvironmentFile=/opt/polis-akademiyasi-ai/.env
+ExecStartPre=/usr/bin/node /opt/polis-akademiyasi-ai/src/deployment-integrity.mjs verify /etc/polis-ai/app-integrity.json
+ExecStartPre=/usr/bin/node /opt/polis-akademiyasi-ai/src/production-config.mjs app
+ExecStart=/usr/bin/node /opt/polis-akademiyasi-ai/src/server.mjs
+ExecStartPost=/usr/bin/node /opt/polis-akademiyasi-ai/src/operations-check.mjs readiness
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+SuccessExitStatus=143
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+StateDirectory=polis-ai
+StateDirectoryMode=0700
+ReadOnlyPaths=/opt/polis-akademiyasi-ai
+ReadWritePaths=/var/lib/polis-ai
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

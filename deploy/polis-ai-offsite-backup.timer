@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodic encrypted off-host backup upload
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+RandomizedDelaySec=15m
+Unit=polis-ai-offsite-backup.service
+
+[Install]
+WantedBy=timers.target
+

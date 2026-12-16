@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.npm-cache/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+phase10-browser-*/
+__pycache__/
+*.sqlite.*
+release-artifacts/
+exports/
+*.enc
+*.log
+.claude/settings.local.json
