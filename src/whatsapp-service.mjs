@@ -34,7 +34,7 @@ function renderAnswer(result) {
     const readableLink = url => url && url.length <= 300 ? url : 'https://www.pa.edu.az/';
     const reference = [
       ...sources.map(source => 'Mənbə: ' + source.name.slice(0, 100) + '\n' + readableLink(source.url) +
-        (source.checked ? '\nBazadakı yoxlama tarixi: ' + source.checked : '')),
+        (source.checked ? '\nBazadakı yoxlama tarixi: ' + source.checked.split('-').reverse().join('.') : '')),
       answer.year && ('Tədris ili: ' + answer.year),
       contact && ([contact.label && ('Rəsmi əlaqə: ' + contact.label), readableLink(contact.source?.url)].filter(Boolean).join('\n')),
     ].filter(Boolean).join('\n');

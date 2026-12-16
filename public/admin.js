@@ -276,7 +276,7 @@ function aiSettings() {
   const form = el('form', null, root, 'card fields');
   el('h2', 'AI parametrləri', form, 'wide');
   const stateLabels = { disabled: 'Deaktiv', 'approval-required': 'Təşkilat icazəsi tələb olunur',
-    'key-missing': 'Backend açarı qurulmayıb', unverified: 'Qurulub, bağlantı yoxlanmayıb',
+    'key-missing': 'API açarı serverdə qurulmayıb', unverified: 'Qurulub, bağlantı yoxlanmayıb',
     ready: 'Son API sorğusu cavablandı', unavailable: 'Son API sorğusu uğursuz oldu',
     timeout: 'Provayder vaxtında cavab vermədi',
     'request-rejected': 'Provayder sorğunu qəbul etmədi',
@@ -284,7 +284,7 @@ function aiSettings() {
     'rate-limited': 'Tətbiqin dəqiqəlik sorğu limiti dolub', 'provider-rate-limited': 'Provayder sorğu limiti tətbiq edib',
     'key-rejected': 'Provayder açarı qəbul etmədi', 'access-denied': 'API layihəsinin icazəsi çatışmır',
     'model-unavailable': 'Model bu layihə üçün əlçatan deyil', 'quota-exhausted': 'API kvotası bitib',
-    'provider-invalid': 'Backend provayder seçimi uyğun deyil',
+    'provider-invalid': 'Serverdə provayder seçimi uyğun deyil',
     'response-usage-invalid': 'API token statistikası uyğun deyil',
     'response-token-limit': 'API cavabı token təhlükəsizlik həddini keçdi',
     'response-incomplete': 'API cavabı tamamlanmadı',
@@ -305,7 +305,7 @@ function aiSettings() {
       .map(model => [model.id, model.id])));
     fields[key].value = settings[key];
   }
-  fields.answerMode = select(el('label', 'Cavab rejimi', form), { presentation: 'Hazır FAQ mətni', grounded: 'Grounded cavab' });
+  fields.answerMode = select(el('label', 'Cavab rejimi', form), { presentation: 'Hazır FAQ mətni', grounded: 'AI cavabı (FAQ əsasında)' });
   fields.answerMode.value = settings.answerMode ?? 'presentation';
   for (const [key, title] of [['dailyUsd', 'Gündəlik limit · USD'], ['monthlyUsd', 'Aylıq limit · USD']]) {
     fields[key] = el('input', null, el('label', title, form));
@@ -330,26 +330,27 @@ function aiSettings() {
   const usd = value => '$' + (value / 1_000_000).toFixed(6);
   el('h2', 'AI istifadəsi', root);
   const rejected = Object.entries(usage.modes).filter(([key]) => key.startsWith('GROUNDED_REJECTED_'));
-  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', CONDITION: 'şərt buraxılıb', TIMEOUT: 'timeout',
+  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', CONDITION: 'şərt buraxılıb', TIMEOUT: 'vaxt bitdi',
     NETWORK: 'şəbəkə', RATE_LIMIT: 'provayder limiti', SERVER: 'provayder xətası', ACCESS: 'açar və ya model icazəsi',
     REQUEST: 'sorğu qəbul edilmədi', INCOMPLETE: 'yarımçıq cavab', PROVIDER: 'provayder (köhnə qeyd)' };
   const seconds = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
   metrics([
     ['Bu gün: API cəhdləri', usage.day.calls],
-    ...usage.latency.map(row => ['Bu gün: cavab müddəti · ' + row.model, (row.responses
-      ? 'orta ' + seconds(row.totalMs / row.responses) + ' / maks. ' + seconds(row.maxMs) : 'cavab yoxdur') +
-      ' (cavab: ' + row.responses + ', timeout: ' + row.timeouts + ')']),
-    ['Bu gün: input / output tokenləri', usage.day.inputTokens + ' / ' + usage.day.outputTokens],
-    ['Input tokenləri (cəmi)', usage.all.inputTokens], ['Output tokenləri (cəmi)', usage.all.outputTokens],
+    ...usage.latency.flatMap(row => [
+      ['Bu gün: orta cavab müddəti · ' + row.model, row.responses ? seconds(row.totalMs / row.responses) : '—'],
+      ['Bu gün: maksimum cavab müddəti · ' + row.model, row.responses ? seconds(row.maxMs) : '—'],
+      ['Bu gün: cavab / vaxtı bitən cəhd · ' + row.model, row.responses + ' / ' + row.timeouts]]),
+    ['Bu gün: giriş / çıxış tokenləri', usage.day.inputTokens + ' / ' + usage.day.outputTokens],
+    ['Giriş tokenləri (cəmi)', usage.all.inputTokens], ['Çıxış tokenləri (cəmi)', usage.all.outputTokens],
     ['Ölçülmüş təxmini xərc (cəmi)', usd(usage.all.measured)],
     ['Bu gün limitə hesablanan xərc', usd(usage.day.committed)],
     ['Bu ay limitə hesablanan xərc', usd(usage.month.committed)],
-    ['API cəhdləri (cəmi)', usage.all.calls], ['Lokal cavablar (cəmi)', usage.modes.LOCAL_FAQ ?? 0],
-    ['Mini cavablar (cəmi)', usage.modes.MINI_AI ?? 0], ['Əsas model cavabları (cəmi)', usage.modes.MAIN_AI ?? 0],
-    ['Grounded: qəbul edilən (cəmi)', usage.modes.GROUNDED_ACCEPTED ?? 0],
-    ['AI namizəd seçimi (cəmi)', 'seçildi: ' + (usage.modes.CANDIDATE_SELECTED ?? 0) + ' / uyğun yox: ' + (usage.modes.CANDIDATE_NONE ?? 0)],
-    ['Grounded: rədd edilən (cəmi)', rejected.reduce((sum, [, count]) => sum + count, 0)],
-    ['Grounded: rədd səbəbləri', rejected.map(([key, count]) => {
+    ['API cəhdləri (cəmi)', usage.all.calls], ['Çat və WhatsApp: lokal cavablar (cəmi)', usage.modes.LOCAL_FAQ ?? 0],
+    ['Çat və WhatsApp: mini model cavabları (cəmi)', usage.modes.MINI_AI ?? 0], ['Çat və WhatsApp: əsas model cavabları (cəmi)', usage.modes.MAIN_AI ?? 0],
+    ['AI cavabı: qəbul edilən (cəmi, simulyator daxil)', usage.modes.GROUNDED_ACCEPTED ?? 0],
+    ['AI namizəd seçimi: seçildi / uyğun yox (cəmi)', (usage.modes.CANDIDATE_SELECTED ?? 0) + ' / ' + (usage.modes.CANDIDATE_NONE ?? 0)],
+    ['AI cavabı: rədd edilən (cəmi, simulyator daxil)', rejected.reduce((sum, [, count]) => sum + count, 0)],
+    ['AI cavabı: rədd səbəbləri', rejected.map(([key, count]) => {
       const reason = key.slice('GROUNDED_REJECTED_'.length);
       return (reasonLabels[reason] ?? reason) + ': ' + count;
     }).join(', ') || '—'],
@@ -363,7 +364,7 @@ function whatsappSettings() {
   el('p', mvp ? 'Qeyd: simulyator real WhatsApp bağlantısı deyil, mesajlar göndərilmir. Təsdiqlənməmiş və köhnəlmiş məlumat əvəzinə rəsmi mənbə göstərilir.'
     : 'Demo qeydi: lokal imitasiya real WhatsApp bağlantısı deyil; dəyişə bilən qəbul məlumatları rəsmi təsdiqədək məhdud göstərilir.', root, 'card muted');
   const status = {
-    disabled: 'Deaktiv', 'backend-disabled': 'Backend-də deaktivdir',
+    disabled: 'Deaktiv', 'backend-disabled': 'Server parametrlərində deaktivdir',
     'configuration-required': 'Webhook parametrləri çatışmır',
     'real-authorization-required': 'Real rejim üçün icazə və açar tələb olunur',
     unchecked: 'Bağlantı yoxlanılmayıb', 'demo-ready': 'Lokal imitasiya hazırdır',
@@ -373,15 +374,15 @@ function whatsappSettings() {
     disconnected: 'Meta bağlantısı əlçatan deyil', unavailable: 'Son sorğu uğursuz olub',
   };
   const connectionState = {
-    connected: 'Connected', disconnected: 'Disconnected', 'demo-mode': mvp ? 'Lokal sınaq' : 'Demo Mode',
-    'configuration-error': 'Configuration Error',
+    connected: 'Qoşulub', disconnected: 'Qoşulmayıb', 'demo-mode': mvp ? 'Lokal sınaq' : 'Demo rejimi',
+    'configuration-error': 'Konfiqurasiya xətası',
   };
   const form = el('form', null, root, 'card fields');
-  el('p', 'Vəziyyət · ' + (connectionState[wa.connectionState] ?? 'Disconnected'), form, 'wide');
+  el('p', 'Vəziyyət · ' + (connectionState[wa.connectionState] ?? 'Qoşulmayıb'), form, 'wide');
   el('p', 'Detallar · ' + (status[wa.status] ?? wa.status), form, 'wide muted');
   const readiness = el('section', null, form, 'wide');
-  el('h2', 'Backend hazırlığı', readiness);
-  for (const [key, title] of [['demo', 'Lokal webhook'], ['webhook', 'Public webhook'], ['real', 'Real WhatsApp']]) {
+  el('h2', 'Server hazırlığı', readiness);
+  for (const [key, title] of [['demo', 'Lokal webhook'], ['webhook', 'Açıq webhook'], ['real', 'Real WhatsApp']]) {
     const check = wa.readiness[key];
     const reasons = [...check.missing];
     if (key !== 'webhook' && !check.backendEnabled) reasons.push('WHATSAPP_ENABLED');

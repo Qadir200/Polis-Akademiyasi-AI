@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { blockedInput, neutral } from './answer-provider.mjs';
 import { bakuDate } from './faq-repository.mjs';
-import { candidateInstruction, checkGrounded, groundedFormat, groundedInstruction, maskQuestion } from './grounded-answer.mjs';
+import { candidateInstruction, checkGrounded, groundedFormat, groundedInstruction, maskQuestion, missingNote, partlyMissing } from './grounded-answer.mjs';
 import { modes, readModelConfig } from './rag-service.mjs';
 import { createOpenAIProvider } from './openai-provider.mjs';
 import { createGeminiProvider } from './gemini-provider.mjs';
@@ -230,8 +230,8 @@ export function createHybridAI(store, local, {
         const { ids } = selected.output;
         const used = offered.records.filter(record => ids.includes(record.id));
         const missing = offered.groups.filter(group => !group.some(id => ids.includes(id)));
-        const message = selected.output.answer +
-          (missing.length ? '\n\nSualın bir hissəsi üzrə təsdiqlənmiş məlumat tapa bilmədim.' : '');
+        const note = missingNote(selected.output.missing, masked, selected.output.answer) || (missing.length ? partlyMissing : '');
+        const message = [selected.output.answer, note].filter(Boolean).join('\n\n');
         // The closest match of a single question, or the last part of several, becomes the topic for a follow-up.
         const reply = { ...groundedReply(message, used), ...(plan.answers.length === 1 ? { id: used[0].id } : {}) };
         return finish(selected.mode, [reply], { ...plan, related: [],
@@ -239,7 +239,8 @@ export function createHybridAI(store, local, {
       }
       if (grounded) {
         if (selected.output.insufficient) return finish(selected.mode, undefined, { ...plan, answers: [local.unavailable()], related: [] });
-        return finish(selected.mode, [groundedReply(selected.output.answer, plan.answers)]);
+        const note = missingNote(selected.output.missing, masked, selected.output.answer);
+        return finish(selected.mode, [groundedReply([selected.output.answer, note].filter(Boolean).join('\n\n'), plan.answers)]);
       }
       const presentation = selected.output.order.map(index => {
         const reply = plan.answers[index];

@@ -1,13 +1,13 @@
 # PROJECT_STATE
 
-Son yenilənmə: 16.12.2026, Mərhələ 16.5 (tamamlanıb)
+Son yenilənmə: 16.12.2026, Mərhələ MVP-0.2 (kod tamamlanıb, canlı sınaq natamam)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-0.1.0 (hazırlıqda). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 211 keçdi, 0 uğursuz, 0 buraxıldı (16.5-dən əvvəl 203) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
+| Versiya | MVP-0.2.0 (hazırlıqda). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Tam test | 218 keçdi, 0 uğursuz (MVP-0.2-dən əvvəl 211) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -31,6 +31,7 @@ Son yenilənmə: 16.12.2026, Mərhələ 16.5 (tamamlanıb)
 | 16.3: şərtlərin saxlanması, salamlama, MVP mətnləri, test təmizliyi | Tamamlanıb; şərt qaydası real AI ilə yoxlanmalıdır | Test: `phase16_3.test.mjs` (6 test, saxta provayder) |
 | 16.4: davam sualları, 2 x 10 s timeout, cavab müddəti statistikası, şərt sözü yoxlaması | Tamamlanıb. 40 sualla real sınaqda istifadəçi 14 ✅, 2 ⚠️, 24 ❌ nəticə görürdü: lokal axtarış çox sərt idi | Test: `phase16_4.test.mjs` (5 test); `exports/ai-sinaq-16-4.md` |
 | 16.5: AI üçün namizəd FAQ-lar, sinonimlər, Bəli/Xeyr, tədris ili və 503 düzəlişi | Tamamlanıb. Eyni 40 sualın real təkrarı: 35 ✅, 5 ⚠️, 0 ❌. 20 yeni sualla kor sınaq: 15 ✅, 2 ⚠️, 3 ❌, uydurma cavab yoxdur | Test: `phase16_5.test.mjs` (8 test); `exports/ai-sinaq-16-5.md`, `exports/ai-kor-sinaq.md` |
+| MVP-0.2: axtarış düzəlişləri, interfeys mətnləri, `START-MVP.bat` | Kod tamamlanıb. Canlı sınaq natamamdır: 10 çağırış limitində 6 sual AI-yə getdi, 3-ü cavablandı, 2-si Gemini-nin 503/timeout xətası ilə qaldı ("maaş", "metro"), 1-də AI uyğun FAQ tapmadı | Test: `mvp0_2.test.mjs` (7 test, saxta provayder); real çağırışlar 16.12.2026 |
 | 17: server, domen, 24/7 | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -50,9 +51,61 @@ Son yenilənmə: 16.12.2026, Mərhələ 16.5 (tamamlanıb)
 |---|---|---|
 | FAQ-131 | Akademiya FAQ-131-i təsdiqləsin: qiyabi qəbul yalnız polis əməkdaşları üçündürmü? | Qeyd 2026/2027 elanına əsaslanır və "Bəs qiyabi?" qəbul sualının cavabıdır. FAQ-102 yalnız müddəti deyir, kimin müraciət edə biləcəyini yazmır |
 
-Admin paneldə istifadəçi edir: FAQ-136 və FAQ-145-i təsdiqləmək; təkrarlanan alternativ sualları FAQ-244, 126, 084, 095, 119 və 140-da düzəltmək ("ziddiyyət" cavabı yaradırlar).
+## Gözləyən FAQ düzəlişləri
 
-Kor sınaqdan qalan axtarış boşluqları (düzəldilməyib): "rektor" sözü rəislə əlaqələnmir; telefon nömrəsi olan FAQ-lar (məsələn, FAQ-224) AI-a namizəd ola bilmir; "Rusca bölmə var?" FAQ-112-ni tapmır.
+Bunları istifadəçi admin paneldə edir. Səbəb: eyni alternativ sual iki FAQ-da olanda sistem "ziddiyyət" cavabı verir. Düzəlişlər müvəqqəti bazada sınanıb.
+
+**Təsdiq gözləyir:** FAQ-136 və FAQ-145 redaktə olunub və düzgün saxlanılıb, amma `needs_review` statusundadır. Təsdiqlənənədək istifadəçiyə görünmürlər.
+
+**Hələ redaktə olunmayıb:**
+
+| FAQ | Cüt | Köhnə sətir | Yeni | Aktuallıq növü | Qüvvəyə minmə – son tarix | Saxlayandan sonra təsdiq |
+|---|---|---|---|---|---|---|
+| 244 | 073 | Sənəd qəbulu nə vaxt başlayır? | silinir | Qəbul dövrünə bağlı məlumat | 15.12.2025 – 22.02.2026 | Bəli |
+| 126 | 077 | Kursantlar harada yaşayır? | silinir | Ümumi məlumat | boş | Bəli |
+| 084 | 095 | Hansı fənlərdən imtahan verilir? | DİO əməkdaşları hansı fənlərdən imtahan verir? | Ümumi məlumat | boş | Bəli |
+| 095 | 084 | Hansı fənlərdən imtahan verilir? | Doktoranturada hansı fənlərdən imtahan verilir? | Qəbul dövrünə bağlı məlumat | 21.05.2026 – 30.06.2026 | Bəli |
+| 119 | 142 | Daxili intizam qaydalarını kim təsdiqləyir? | silinir | Ümumi məlumat | boş | **Xeyr**: təsdiq hazırda gizli olan qeydi istifadəçilərə açar |
+| 140 | 200 | İxtisasartırma fakültəsi nə edir? | silinir | Ümumi məlumat | boş | Bəli |
+
+FAQ-073, 077, 142 və 200 dəyişmir. Dəyişən qeydlərdə "Alternativ suallar" sahəsinin tam mətni:
+
+```text
+FAQ-244
+Sənədləri harada qəbul edirlər?
+Polis idarəsinə sənəd vermək lazımdır?
+
+FAQ-126
+Yataqxana pulsuzdur?
+Forma və yemək dövlət hesabınadır?
+
+FAQ-084
+Əməkdaşlar üçün neçə sual verilir?
+İmtahan neçə saatdır?
+DİO əməkdaşları hansı fənlərdən imtahan verir?
+
+FAQ-095
+Doktoranturada hansı fənlərdən imtahan verilir?
+Fəlsəfə imtahanı necə qiymətləndirilir?
+İxtisas imtahanı kim tərəfindən keçirilir?
+
+FAQ-119
+Daxili intizam qaydaları nədir?
+Gündəlik rejim necədir?
+
+FAQ-140
+Polis rəhbərləri üçün kurslar var?
+Kursların müddəti nə qədərdir?
+```
+
+## Axtarış boşluqları
+
+MVP-0.2-də düzəldilib: "rektor" rəisi tapır; "Rusca bölmə var?" FAQ-112-ni tapır; rəsmi telefon və e-poçtu olan FAQ-lar (026, 210, 211, 224, 237, 245) AI-yə gedə bilir.
+
+Qalır:
+- "Akademiyaya necə müraciət edim" hələ cavabsızdır. Axtarış əvvəlcə FAQ-223 və FAQ-238-i verir, FAQ-224 ölçü limitinə sığmır. Sual həm qəbula, həm yazılı müraciətə aid ola bilər.
+- "X barədə təsdiqlənmiş məlumat yoxdur" qeydi real AI ilə yalnız bir dəfə çıxıb və səhv idi ("Rektor kimdir?"). Düzəldilib, amma düzəliş yalnız saxta provayderlə yoxlanıb. "Metro" halı canlı yoxlanmayıb.
+- FAQ-144, 160, 182, 186 və 243 hələ AI-yə getmir: mətnlərində filtrin tutduğu başqa ifadələr var.
 
 ## Qeydlər
 

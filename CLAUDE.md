@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. The frozen Demo V1.0 is finished; the project is now being prepared as a separate MVP (`VERSION`, MVP-0.1.0). Real WhatsApp and public production are still disabled.
+Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. The frozen Demo V1.0 is finished; the project is now being prepared as a separate MVP (`VERSION`, MVP-0.2.0). Real WhatsApp and public production are still disabled.
 
 **Core principle: answers come only from approved FAQ records matched locally, and any LLM failure falls back to the local answer.** By default (`presentation`) the LLM never writes answers; it only returns a JSON presentation plan (order, label, review). The opt-in `grounded` mode is the one exception: the LLM writes the answer from the matched records, and a validator checks it before anyone sees it.
 
@@ -50,10 +50,11 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | 16.5: AI candidates, synonyms, no yes/no, academic year, 503 wait | Done; same 40 live questions: 35 good, 5 partial, 0 wrong (before: 14/2/24). 20 unseen questions: 15 good, 2 partial, 3 missed, none invented | `tests/phase16_5.test.mjs`, `exports/ai-sinaq-16-5.md`, `exports/ai-kor-sinaq.md` |
 | MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
 | MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
+| MVP-0.2: search gaps, admin wording, `START-MVP.bat` | Code done; live check incomplete (Gemini 503/timeouts used up the 10 allowed calls) | `tests/mvp0_2.test.mjs`, `PROJECT_STATE.md` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
 | 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
 
-- Full suite: 211/211 on 2026-12-16, after phase 16.5. Older reports say 143, 155 or 157.
+- Full suite: 218/218 on 2026-12-16, after MVP-0.2. Older reports say 143, 155 or 157.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
 - Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
 - Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
@@ -93,6 +94,7 @@ Node >= 22.13 (uses `node:sqlite`), ES modules, no build step or linter. The onl
 ```powershell
 npm start                                   # http://127.0.0.1:8765/, admin at /admin; does NOT load .env
 .\START.bat --with-env                      # same, but loads .env
+.\START-MVP.bat                             # MVP mode on 49213 with .env (cost risk), opens /admin/; refuses a busy port
 npm test                                    # all tests (node --test)
 node --test tests/phase4.test.mjs           # one file
 node --test --test-name-pattern="Gemini" tests/phase4.test.mjs
@@ -142,7 +144,11 @@ These modes describe routing. Separately, the admin setting `answerMode` picks w
 - `presentation` (default): ordering and labels only. The setting is omitted from the saved row, because `reserveAi` compares the stored JSON with the current settings and older rows do not have it.
 - `grounded`: the LLM gets the masked question and the matched records (not the related ones) and returns `{ answer, faq_ids, insufficient }`. It uses the mini model when that model allows at least 400 output tokens (Gemini), otherwise the main model (OpenAI). `gemini-3.8-flash` took 21 s for one answer on 2026-12-16, too slow for chat; `presentation` still sends multi-part questions to it unless automatic routing is off. `checkGrounded` rejects unknown or missing FAQ IDs, and any number, date, link, phone, email, month or spelled-out number not found in the records. It also rejects an answer that drops "yalnız", "ayrılmadan", "istisna" or an academic year when a record it used has it (`CONDITION`). It does **not** catch other changed meaning (for example a flipped negation), so people must review real answers before public use. `insufficient` shows the standard "unavailable" reply. Outcomes are counted as `GROUNDED_*` in `ai_answer_totals`; provider failures are split into `TIMEOUT`, `NETWORK`, `RATE_LIMIT`, `SERVER`, `ACCESS`, `REQUEST` and `INCOMPLETE`. Grounded calls get 10 s per attempt, `presentation` 8 s; both retry once, also after a timeout (a timed-out call may still be billed). `ai_latency` keeps daily response times and timeouts per model, never text.
 
-**Candidates (`grounded` only):** when the local search finds nothing certain, `candidates()` in `answer-provider.mjs` offers up to 4 visible records (score at least 0.3 and within 0.2 of the best). The AI must cite the ones it used or return `insufficient`; a rejected answer or an error shows "unavailable", never a candidate's text. Withheld, blocked, exact and alias questions produce no candidates. `maxInputTokens` usually leaves room for about 3 records. Counters: `CANDIDATE_SELECTED`, `CANDIDATE_NONE`.
+**Candidates (`grounded` only):** when the local search finds nothing certain, `candidates()` in `answer-provider.mjs` offers up to 4 visible records (score at least 0.3 and within 0.2 of the best). The AI must cite the ones it used or return `insufficient`; a rejected answer or an error shows "unavailable", never a candidate's text. Withheld, blocked, exact and alias questions produce no candidates. `maxInputTokens` usually leaves room for about 3 records. Counters: `CANDIDATE_SELECTED`, `CANDIDATE_NONE`. Generic words ("edim", "lazımdır") are dropped only here: results with and without them take turns, so neither ranking loses its best match.
+
+**Uncovered part:** the AI names an unanswered topic in `missing`; `missingNote()` shows it only in the user's own words, otherwise a generic sentence.
+
+**Official contacts:** `blockedEvidence()` lets a record reach the AI when its only phones/emails are those in `officialContacts` (`config/content-policy.json`). User input still goes through the stricter `blockedInput`.
 
 **Yes/no:** a leading "Bəli"/"Xeyr" is kept only when the user asks the record's own main question; `neutral()` removes it everywhere else, because synonyms such as "pulsuz" and "ödənişli" reverse its meaning.
 

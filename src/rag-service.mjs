@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { createLocalProvider } from './answer-provider.mjs';
+import { blockedEvidence, createLocalProvider } from './answer-provider.mjs';
 import { bakuDate } from './faq-repository.mjs';
 
 export const modes = Object.freeze({ LOCAL_FAQ: 'LOCAL_FAQ', MINI_AI: 'MINI_AI', MAIN_AI: 'MAIN_AI' });
@@ -60,7 +60,7 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     if (matched.length && matched.length === answers.length) {
       for (const id of new Set([...matched, ...related])) {
         const record = local.publicRecord(id);
-        if (!record || local.blocked(record.question) || local.blocked(record.answer)) continue;
+        if (!record || blockedEvidence(record)) continue;
         const characters = JSON.stringify(record).length;
         if (size + characters > config.evidenceCharacters) continue;
         evidence.push(record);
@@ -73,7 +73,7 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     let offered;
     if (groups.length && groups.every(Boolean) && groups.some(group => group.length)) {
       const known = matched.map(id => local.publicRecord(id));
-      if (known.every(record => record && !local.blocked(record.question) && !local.blocked(record.answer))) {
+      if (known.every(record => record && !blockedEvidence(record))) {
         const queue = Array.from({ length: config.evidenceLimit }, (_, i) => groups.map(group => group[i])).flat().filter(Boolean);
         offered = { required: [...new Set(matched)], groups: groups.map(group => group.map(record => record.id)),
           records: [...new Map([...known, ...queue].map(record => [record.id, record])).values()] };

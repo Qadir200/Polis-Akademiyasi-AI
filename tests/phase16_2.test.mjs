@@ -242,7 +242,7 @@ test('Grounded: Gemini və OpenAI adapterləri eyni sxemlə işləyir', async t 
   }) });
   assert.equal((await gemini.ai.answer(founded)).message, good);
   assert.equal(body.systemInstruction.parts[0].text, groundedInstruction);
-  assert.deepEqual(body.generationConfig.responseJsonSchema.required, ['answer', 'faq_ids', 'insufficient']);
+  assert.deepEqual(body.generationConfig.responseJsonSchema.required, ['answer', 'faq_ids', 'insufficient', 'missing']);
 
   const openai = setup(t, { provider: createOpenAIProvider('synthetic', async (_url, options) => {
     body = JSON.parse(options.body);

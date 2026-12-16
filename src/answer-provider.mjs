@@ -23,14 +23,27 @@ function blockedKind(question, normalized) {
 }
 
 export const blockedInput = question => blockedKind(question, normalize(question));
+
+// Published FAQ text may carry the listed official contacts; any other number or address still blocks the record.
+const officialEmails = contentPolicy.officialContacts.emails.map(email =>
+  new RegExp('(?<![\\w.+-])' + email.replaceAll('.', '\\.') + '(?!\\.?\\w)', 'giu'));
+const officialPhone = value => contentPolicy.officialContacts.phones.some(phone =>
+  [phone, '0' + phone, '994' + phone, phone.slice(2)].includes(value.replace(/\D/gu, '')));
+export function blockedEvidence({ question, answer }) {
+  const text = officialEmails.reduce((value, email) => value.replace(email, ' '), answer)
+    .replace(/\+?\(?\d(?:[\s().+-]*\d){6,}/gu, value => officialPhone(value) ? ' ' : value);
+  return Boolean(blockedInput(question) || blockedInput(text));
+}
 const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa xahis edirem bildirin bildirmeyinizi deyin yazin'.split(' '));
+// Words that carry no topic. They are dropped only when looking for candidates, never for a certain local match.
+const generic = /^(?:edim|edirem|ede|bil[ea]r\w*|lazim\w*|mumkun\w*)$/u;
 const stem = word => word.replace(/^(.{4,}?)(?:lar|ler)(?:i|in|de|da|den|dan)?$/u, '$1')
   .replace(/^(.{4,}?)(?:lidir|lidir|dir|dur|dan|den|nin|nin|na|ne|da|de|in|un|i|u)$/u, '$1');
 // Everyday words for the same topic. Opposites such as "pulsuz" and "ödənişli" share a topic, so a reply must not say yes or no.
 const synonyms = [[/^(?:pullu|pulsuz|odenis)/u, 'odenis'], [/^(?:maas|teminat)/u, 'teminat'], [/^oxu(?:maq|maga|yan|yur|yar)/u, 'tehsil'],
-  [/^(?:yaran|yarad|tesis)/u, 'yarad'], [/^fa[iy]+z/u, 'faiz']];
+  [/^(?:yaran|yarad|tesis)/u, 'yarad'], [/^fa[iy]+z/u, 'faiz'], [/^rektor/u, 'reis']];
 const topic = word => synonyms.find(([pattern]) => pattern.test(word))?.[1] ?? word;
-const terms = value => [...new Set(normalize(value).split(' ').filter(word => word && !stop.has(word) && !/^akademi?ya/u.test(word))
+export const terms = value => [...new Set(normalize(value).split(' ').filter(word => word && !stop.has(word) && !/^akademi?ya/u.test(word))
   .map(word => topic(stem(word))))];
 
 // "Bəli" and "Xeyr" answer the record's own main question, not a differently worded one.
@@ -69,6 +82,8 @@ const aliases = [
   [/^(?:polis )?akademiya\w* (?:unvan\w* (?:hara\w*|ne\w*)|hara\w* yerles\w*)$/u, 'FAQ-209'],
   [/^(?:polis )?akademi?ya\w* (?:ne vaxt|hansi ilde) (?:yarad\w*|tesis olun\w*)$/u, 'FAQ-001'],
   [/^(?:bes )?(?:teqaudun )?mebleg\w* (?:ne qeder|nece)\w*$/u, 'FAQ-127'],
+  // Teaching in Russian. Russian as a subject ("rus dili"), exam language, admission and replies to letters have their own records.
+  [/^(?!.*\b(?:imtahan|qebul|muraciet|cavab|jurnal|meqale|oxumus)|.*\brus dili\b)(?=.*\brus(?:ca|iya)?\b).*\b(?:bolme|sektor|ders|tehsil|tedris|oxu)/u, 'FAQ-112'],
 ];
 
 const partTime = /^qiyabi(?:de|da|ye)?(?: tehsil\w*)?(?: bes)?$/u;
@@ -194,11 +209,20 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       if (question.length > 500 || blockedKind(question, q) || otherYear(question) || exactIndex.has(q)) return;
       const route = findRoute(q, previousId);
       if (route && byId.has(route[1])) return;
+      const offered = matches => {
+        const floor = Math.max(minScore, (matches[0]?.score ?? 0) - maxGap);
+        return matches.filter(item => item.score >= floor).map(item => publicRecord(item.row.id))
+          .filter(record => record && !blockedEvidence(record));
+      };
       const matches = rank(searchTerms(q));
       if (enough(searchTerms(q)) && certain(matches)) return;
-      const floor = Math.max(minScore, (matches[0]?.score ?? 0) - maxGap);
-      return matches.filter(item => item.score >= floor).map(item => publicRecord(item.row.id)).filter(record => record &&
-        !blockedInput(record.question) && !blockedInput(record.answer)).slice(0, limit);
+      const full = offered(matches);
+      const topical = q.split(' ').filter(word => !generic.test(word)).join(' ');
+      if (topical === q) return full.slice(0, limit);
+      // Take turns between both rankings, so that dropping the generic words cannot lose a good match.
+      const bare = offered(rank(searchTerms(topical)));
+      return [...new Map(Array.from({ length: limit }, (_, i) => [bare[i], full[i]]).flat()
+        .filter(Boolean).map(record => [record.id, record])).values()].slice(0, limit);
     },
     related(id, limit) {
       const primary = byId.get(id);

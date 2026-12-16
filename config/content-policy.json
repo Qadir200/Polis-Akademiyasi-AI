@@ -1,4 +1,5 @@
 {
+  "officialContacts": { "phones": ["124543457", "125549984", "124541337"], "emails": ["policeacademy@pa.edu.az", "info@dim.gov.az"] },
   "academicYear": "2026/2027",
   "maxVerifiedAgeDays": 365,
   "admissionDeadlines": {
