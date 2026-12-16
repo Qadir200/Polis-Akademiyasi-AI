@@ -102,7 +102,7 @@ test('Tədris ili dəyişdikdə əvvəlki il deaktivdir', () => {
 
 test('Bütün FAQ qeydləri təsnif edilir', () => {
   assert.equal(data.faqs.length, 245);
-  const groups = Object.groupBy(data.faqs, row => publicationState(row, data.metadata, date()));
+  const groups = Object.groupBy(data.faqs, row => publicationState(row, date()));
   assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key, rows.length])),
     { public: 138, stale: 61, withheld: 46 });
 });

@@ -9,7 +9,7 @@ export const runtimeFiles = Object.freeze([
   'src/openai-provider.mjs', 'src/gemini-provider.mjs', 'src/whatsapp-service.mjs', 'src/whatsapp-menu.mjs',
   'src/whatsapp-transport.mjs', 'src/whatsapp-queue-store.mjs', 'src/faq-admin.mjs', 'src/faq-restore.mjs',
   'src/backup-operations.mjs', 'src/deployment-integrity.mjs', 'src/production-config.mjs', 'src/operations-check.mjs',
-  'scripts/faq_excel.py', 'data/FAQ_MASTER.json', 'config/model-config.json',
+  'scripts/faq_excel.py', 'data/FAQ_MASTER.json', 'config/model-config.json', 'config/content-policy.json',
   'public/index.html', 'public/app.js', 'public/style.css', 'public/admin.html', 'public/admin.js', 'public/admin.css',
   'package.json', 'package-lock.json',
 ]);

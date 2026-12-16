@@ -1,0 +1,10 @@
+{
+  "academicYear": "2026/2027",
+  "maxVerifiedAgeDays": 365,
+  "admissionDeadlines": {
+    "2026/2027": { "57": "2026-02-22", "58": "2026-02-14", "59": "2026-06-30", "61": "2026-06-30" }
+  },
+  "withheld": ["FAQ-142", "FAQ-166"],
+  "admissionCycle": ["FAQ-085", "FAQ-101", "FAQ-106", "FAQ-107", "FAQ-145", "FAQ-203", "FAQ-213", "FAQ-214", "FAQ-239", "FAQ-244"],
+  "cycleExceptions": ["FAQ-032", "FAQ-033", "FAQ-076", "FAQ-077"]
+}

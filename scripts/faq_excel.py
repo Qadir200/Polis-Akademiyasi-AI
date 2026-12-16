@@ -18,21 +18,57 @@ FIELDS = ("id", "category_code", "subcategory", "question", "answer",
 ARRAYS = ("keywords", "alternative_questions")
 DATES = ("last_verified", "valid_from", "valid_through")
 NS = {"m": MAIN}
+# key, header, column width: the Academy review sheet. The last four columns are left empty for the reviewer.
+REVIEW = (("id", "FAQ", 10), ("risk", "Riskli", 9), ("reason", "Yoxlama səbəbi", 34), ("mvp", "MVP-də", 16),
+          ("category", "Bölmə", 20), ("question", "Sual", 40), ("answer", "Mövcud cavab", 70), ("academic_year", "Tədris ili", 12),
+          ("source_name", "Mənbə", 30), ("source_url", "Mənbə linki", 40), ("last_verified", "Son yoxlama", 13),
+          ("decision", "Qərar", 14), ("correction", "Düzəliş", 60), ("reviewer", "Yoxlayan", 20), ("reviewed", "Tarix", 13))
+STYLES = (f'<styleSheet xmlns="{MAIN}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+          '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+          '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/>'
+          '<xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+          '<xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>')
+
+
+def review(rows):
+    sheet = ET.Element("worksheet", xmlns=MAIN)
+    view = ET.SubElement(ET.SubElement(sheet, "sheetViews"), "sheetView", workbookViewId="0")
+    ET.SubElement(view, "pane", ySplit="1", topLeftCell="A2", activePane="bottomLeft", state="frozen")
+    columns = ET.SubElement(sheet, "cols")
+    for number, (_, _, width) in enumerate(REVIEW, 1):
+        ET.SubElement(columns, "col", min=str(number), max=str(number), width=str(width), customWidth="1")
+    fill(sheet, [[header for _, header, _ in REVIEW]] + [[row.get(key) or "" for key, _, _ in REVIEW] for row in rows], styled=True)
+    last = len(rows) + 1
+    ET.SubElement(sheet, "autoFilter", ref=f"A1:{chr(64 + len(REVIEW))}{last}")
+    column = chr(65 + [key for key, _, _ in REVIEW].index("decision"))
+    rules = ET.SubElement(sheet, "dataValidations", count="1")
+    rule = ET.SubElement(rules, "dataValidation", type="list", allowBlank="1", showErrorMessage="1", sqref=f"{column}2:{column}{last}")
+    ET.SubElement(rule, "formula1").text = '"Təsdiq,Düzəliş,Silinsin"'
+    return package(sheet, "Yoxlama", STYLES)
 
 
 def encode(rows):
-    workbook = f'<workbook xmlns="{MAIN}" xmlns:r="{REL}"><sheets><sheet name="FAQ" sheetId="1" r:id="rId1"/></sheets></workbook>'
     sheet = ET.Element("worksheet", xmlns=MAIN)
+    fill(sheet, [FIELDS] + [[row.get(key) for key in FIELDS] for row in rows])
+    return package(sheet, "FAQ")
+
+
+def fill(sheet, values, styled=False):
     data = ET.SubElement(sheet, "sheetData")
-    values = [FIELDS] + [[row.get(key) for key in FIELDS] for row in rows]
     for number, values_row in enumerate(values, 1):
         row = ET.SubElement(data, "row", r=str(number))
         for index, value in enumerate(values_row):
             if value is None:
                 continue
             cell = ET.SubElement(row, "c", t="inlineStr", r=chr(65 + index) + str(number))
+            if styled:
+                cell.set("s", "2" if number == 1 else "1")
             text = ET.SubElement(ET.SubElement(cell, "is"), "t", {"xml:space": "preserve"})
             text.text = json.dumps(value, ensure_ascii=False) if isinstance(value, list) else str(value)
+
+
+def package(sheet, name, styles=None):
+    workbook = f'<workbook xmlns="{MAIN}" xmlns:r="{REL}"><sheets><sheet name="{name}" sheetId="1" r:id="rId1"/></sheets></workbook>'
     files = {
         "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -44,6 +80,12 @@ def encode(rows):
         "xl/_rels/workbook.xml.rels": f'<Relationships xmlns="{PKG}"><Relationship Id="rId1" Type="{REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
         "xl/worksheets/sheet1.xml": ET.tostring(sheet, encoding="utf-8"),
     }
+    if styles:
+        files["[Content_Types].xml"] = files["[Content_Types].xml"].replace("</Types>", '<Override PartName="/xl/styles.xml" '
+            'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>')
+        files["xl/_rels/workbook.xml.rels"] = files["xl/_rels/workbook.xml.rels"].replace("</Relationships>",
+            f'<Relationship Id="rId2" Type="{REL}/styles" Target="styles.xml"/></Relationships>')
+        files["xl/styles.xml"] = styles
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, value in files.items():
@@ -125,6 +167,8 @@ try:
         raise ValueError()
     if sys.argv[1] == "export":
         sys.stdout.buffer.write(encode(json.loads(raw)))
+    elif sys.argv[1] == "review":
+        sys.stdout.buffer.write(review(json.loads(raw)))
     else:
         sys.stdout.buffer.write(json.dumps(decode(raw), ensure_ascii=False).encode("utf-8"))
 except Exception:

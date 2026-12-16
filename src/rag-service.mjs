@@ -24,14 +24,14 @@ function splitQuestions(question) {
     .map(value => value.trim()).filter(Boolean);
 }
 
-export function createRagService(store, { date = bakuDate, config = readModelConfig(), demoSafe = false } = {}) {
+export function createRagService(store, { date = bakuDate, config = readModelConfig(), demoSafe = false, mvp = false } = {}) {
   let snapshot, provider, categories;
   const counts = { outcomes: {}, planned: {}, usage: { inputTokens: 0, outputTokens: 0, estimatedCost: 0 } };
   const add = (bucket, key) => { bucket[key] = (bucket[key] ?? 0) + 1; };
   function current() {
     if (!snapshot || store.revision() !== snapshot.revision) {
       snapshot = store.snapshot();
-      provider = createLocalProvider(snapshot, date, { demoSafe });
+      provider = createLocalProvider(snapshot, date, { demoSafe, mvp });
       categories = new Map(snapshot.faqs.map(row => [row.id, row.category_code]));
     }
     return provider;

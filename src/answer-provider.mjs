@@ -1,4 +1,4 @@
-import { academicYear, bakuDate, publicationState } from './faq-repository.mjs';
+import { academicYear, bakuDate, contentPolicy, heldById, officialUrl, publicationState } from './faq-repository.mjs';
 
 export function normalize(value) {
   return value.normalize('NFKC').replace(/\p{Cf}/gu, '').toLocaleLowerCase('az').replace(/[əıöüğçş]/gu, char => ({
@@ -67,7 +67,7 @@ const followups = {
 const examples = { A: ['FAQ-001'], B: ['FAQ-033', 'FAQ-076'], C: ['FAQ-102', 'FAQ-112'],
   D: ['FAQ-077', 'FAQ-146'], E: ['FAQ-177', 'FAQ-188'], F: ['FAQ-209', 'FAQ-210'] };
 
-export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoSafe = false } = {}) {
+export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoSafe = false, mvp = false } = {}) {
   const index = faqs.map(row => ({
     row,
     variants: [row.question, ...row.alternative_questions].map(value => ({ normalized: normalize(value), terms: terms(value) })),
@@ -83,7 +83,7 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
   }
   const cache = new Map();
   let cacheDate;
-  const state = row => publicationState(row, metadata, date());
+  const state = row => publicationState(row, date(), { mvp });
   const source = row => ({
     name: row.source_name, url: row.source_url, checked: row.last_verified,
   });
@@ -103,9 +103,20 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     source: { name: 'Polis Akademiyasının rəsmi elanları', url: 'https://www.pa.edu.az/?/az/announces/' },
     demoSafe: true,
   });
-  const demoRisk = row => demoSafe && (row?.academic_year === '2026/2027' || row?.confidence !== 'verified');
+  const demoRisk = row => demoSafe && (row?.academic_year === contentPolicy.academicYear || row?.confidence !== 'verified');
+  // MVP: point to the record's own official source without showing its unapproved or outdated text.
+  const redirect = (row, kind) => ({
+    ...fallback(kind, 'Bu suala dair təsdiqlənmiş aktual məlumat hazırda yoxdur. Rəsmi mənbəyə baxın və ya Polis Akademiyası ilə əlaqə saxlayın.'),
+    source: { name: row.source_name, url: row.source_url },
+  });
   const answer = row => {
     if (demoRisk(row)) return demoHold();
+    if (mvp && row.source_name && officialUrl(row.source_url) && row.status !== 'archived' && !heldById(row, mvp)) {
+      const current = state(row);
+      if (current === 'withheld' || (current === 'stale' && !row.academic_year)) {
+        return redirect(row, current === 'stale' ? 'stale' : 'unavailable');
+      }
+    }
     if (state(row) === 'stale') return old();
     if (state(row) !== 'public') return unavailable();
     const today = date();

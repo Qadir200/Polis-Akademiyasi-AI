@@ -40,10 +40,10 @@ async function readBody(req, maximum) {
   return Buffer.concat(chunks);
 }
 
-function state(store, account) {
+function state(store, account, mvp) {
   const { faqs, metadata, revision } = store.snapshot();
   const date = bakuDate();
-  const records = faqs.map(row => ({ ...row, active: publicationState(row, metadata, date) === 'public' }));
+  const records = faqs.map(row => ({ ...row, active: publicationState(row, date, { mvp }) === 'public' }));
   return {
     account, revision, records, categories: metadata.category_codes,
     faq: { total: records.length, active: records.filter(row => row.active).length,
@@ -53,7 +53,7 @@ function state(store, account) {
   };
 }
 
-export function createAdminApi(store, ai, whatsapp) {
+export function createAdminApi(store, ai, whatsapp, { mvp = false } = {}) {
   const auth = createAdminAuth(store);
   let excelBusy = false;
   async function convert(action, input) {

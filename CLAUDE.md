@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. Current scope is a local leadership demo (`VERSION`); real WhatsApp and public production are disabled.
+Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. The frozen Demo V1.0 is finished; the project is now being prepared as a separate MVP (`VERSION`, MVP-0.1.0). Real WhatsApp and public production are still disabled.
 
 **Core principle: answers come only from approved FAQ records matched locally, and any LLM failure falls back to the local answer.** By default (`presentation`) the LLM never writes answers; it only returns a JSON presentation plan (order, label, review). The opt-in `grounded` mode is the one exception: the LLM writes the answer from the matched records, and a validator checks it before anyone sees it.
 
@@ -19,6 +19,7 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 - The existing premium design (`public/`, WhatsApp simulator, admin panel).
 - FAQ records and their statuses. The user edits them in the admin panel, so counts will change over time; Claude never changes them without permission. Never reset the database.
 - AI model configuration (`config/model-config.json`).
+- Never commit `.env`, databases or `release-artifacts/` to Git, and never push without permission.
 
 **Needs consent from an authorized administrator first**
 - Sending real WhatsApp messages, making paid API calls, or deploying.
@@ -44,10 +45,12 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | 15.3 Real WhatsApp Acceptance (live Meta connection) | **Not done.** A prompt was given to Codex; no report, code or test mentions 15.3 | Blocked on external items: Meta account, number verification (earlier SMS code never arrived), public HTTPS callback, webhook verify, `messages` subscription, consented test number |
 | Phase 16: OpenAI | Mock-tested only; report missing | `tests/phase16.test.mjs`. No evidence of a live API test |
 | 16.2: grounded answer mode | Done, off by default; mock-tested only | `tests/phase16_2.test.mjs` |
+| MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
+| MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
 | 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
 
-- Full suite: 182/182 on 2026-12-16, after phase 16.2. Older reports say 143, 155 or 157.
+- Full suite: 189/189 on 2026-12-16, after MVP-1. Older reports say 143, 155 or 157.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
 - Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
 - Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
@@ -145,9 +148,14 @@ An LLM call needs all of: every part of the question answered locally, AI enable
 - Sources must be HTTPS on `pa.edu.az`, `mia.gov.az`, `dim.gov.az` or `e-qanun.az`.
 - Every change bumps `revision`, which invalidates the index and AI cache. Admin edits send the expected revision for optimistic locking.
 - Restore requires FAQ-001 to FAQ-245 to exist, so archive records rather than deleting them.
-- Demo-safe mode is **on by default** (`POLIS_DEMO_SAFE_CONTENT=0` disables it). It holds back every 2026/2027 record and anything not `verified`. Check this first when a published answer doesn't show.
+- `POLIS_CONTENT_MODE` picks the content policy; check it first when a published answer doesn't show. An invalid value stops the server.
+  - `demo` (**default**): demo-safe. Holds back every record of the current cycle (`academicYear` in `config/content-policy.json`) and anything not `verified`.
+  - `mvp`: shows `verified` records that are still current. Unapproved ones return only their official source link and the contact, never their text. Records with `last_verified` older than `maxVerifiedAgeDays` (365) count as stale.
+  - Without it, the older `POLIS_DEMO_SAFE_CONTENT=0` still turns demo-safe off with no MVP rules.
+- The seed's `verified` status did not come from an admin approval (the history table was empty on 2026-12-16), so the Academy must sign off content before public use.
+- `node scripts/export-review.mjs exports/<new-file.xlsx>` (`exports/` is git-ignored) writes the Academy review sheet from a read-only database. The regular Excel import rejects existing IDs, so corrections have to be entered in the admin panel.
 
-**Yearly update:** dates use Asia/Baku and the academic year rolls over on 1 September. These are hardcoded: `admissionDeadlines` and the FAQ-ID sets in `faq-repository.mjs`, the `2026/2027` check in `answer-provider.mjs`, and `current_academic_year` in the seed metadata. FAQ IDs are also hardcoded in the `aliases`, `followups` and `examples` tables in `answer-provider.mjs`.
+**Yearly update:** dates use Asia/Baku and the academic year rolls over on 1 September. Update `academicYear`, the deadlines and the FAQ-ID lists in `config/content-policy.json`. The lists only matter for old records without `admission_scope`; records edited in the admin panel use their own scope and dates. FAQ IDs are also hardcoded in the `aliases`, `followups` and `examples` tables in `answer-provider.mjs`.
 
 ## WhatsApp
 

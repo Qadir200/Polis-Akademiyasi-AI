@@ -6,6 +6,7 @@ import { createAdminApi } from './admin-api.mjs';
 import { createHybridAI } from './hybrid-ai.mjs';
 import { createWhatsappService } from './whatsapp-service.mjs';
 import { dataDirectory } from './faq-db-paths.mjs';
+import { contentMode } from './faq-repository.mjs';
 
 const host = '127.0.0.1';
 const explicitPort = process.env.PORT ?? process.env.POLIS_DEMO_PORT;
@@ -16,12 +17,15 @@ if (!/^\d{1,5}$/.test(portValue) || port > 65535) {
   process.exit(1);
 }
 
+let content;
+try { content = contentMode(); }
+catch (error) { console.error(error.message); process.exit(1); }
+const mvp = content === 'mvp';
 const store = openFaqStore({ memory: process.env.POLIS_FAQ_STORE === 'memory' });
-const demoSafe = process.env.POLIS_DEMO_SAFE_CONTENT !== '0';
-const local = createRagService(store, { demoSafe });
+const local = createRagService(store, { demoSafe: content === 'demo', mvp });
 const provider = createHybridAI(store, local);
 const whatsapp = createWhatsappService(store, { local, provider });
-const adminApi = createAdminApi(store, provider, whatsapp);
+const adminApi = createAdminApi(store, provider, whatsapp, { mvp });
 let authority;
 let origin;
 const assets = new Map([
@@ -139,7 +143,7 @@ server.on('listening', () => {
   canRetry = false;
   authority = host + ':' + server.address().port;
   origin = 'http://' + authority;
-  console.log('Polis Akademiyası lokal demo: ' + origin + '/');
-  console.log('Demo-safe content policy: ' + (demoSafe ? 'aktiv' : 'deaktiv'));
+  console.log('Polis Akademiyası ' + (mvp ? 'MVP' : 'lokal demo') + ': ' + origin + '/');
+  console.log('Məzmun rejimi: ' + content);
 });
 server.listen(port, host);

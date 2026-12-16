@@ -11,13 +11,33 @@ export function openFaqRepository() {
   return data;
 }
 
-const admissionDeadlines = {
-  '2026/2027': { '57': '2026-02-22', '58': '2026-02-14', '59': '2026-06-30', '61': '2026-06-30' },
-};
+function readContentPolicy() {
+  const value = JSON.parse(readFileSync(new URL('../config/content-policy.json', import.meta.url), 'utf8'));
+  const ids = list => Array.isArray(list) && list.every(id => /^FAQ-\d{3,}$/u.test(id));
+  if (!/^20\d{2}\/20\d{2}$/u.test(value.academicYear) || !Number.isInteger(value.maxVerifiedAgeDays) || value.maxVerifiedAgeDays < 1 ||
+      !value.admissionDeadlines || ![value.withheld, value.admissionCycle, value.cycleExceptions].every(ids)) {
+    throw new Error('Məzmun siyasəti konfiqurasiyası uyğun deyil.');
+  }
+  return value;
+}
+export const contentPolicy = Object.freeze(readContentPolicy());
+const { admissionDeadlines } = contentPolicy;
+const withheld = new Set(contentPolicy.withheld);
+const admissionCycle = new Set(contentPolicy.admissionCycle);
+const cycleExceptions = new Set(contentPolicy.cycleExceptions);
 
-const withheld = new Set(['FAQ-142', 'FAQ-166']);
-const admissionCycle = new Set(['FAQ-085', 'FAQ-101', 'FAQ-106', 'FAQ-107', 'FAQ-145', 'FAQ-203', 'FAQ-213', 'FAQ-214', 'FAQ-239', 'FAQ-244']);
-const cycleExceptions = new Set(['FAQ-032', 'FAQ-033', 'FAQ-076', 'FAQ-077']);
+// 'standard' is the older POLIS_DEMO_SAFE_CONTENT=0 behaviour; POLIS_CONTENT_MODE takes precedence.
+export function contentMode(env = process.env) {
+  const value = env.POLIS_CONTENT_MODE?.trim();
+  if (!value) return env.POLIS_DEMO_SAFE_CONTENT === '0' ? 'standard' : 'demo';
+  if (!['demo', 'mvp'].includes(value)) throw new Error('POLIS_CONTENT_MODE yalnız demo və ya mvp ola bilər.');
+  return value;
+}
+
+// In MVP mode a record that an admin has edited (so it has a scope) is no longer held by the legacy ID list.
+export const heldById = (row, mvp) => withheld.has(row.id) && !(mvp && row.admission_scope);
+
+const tooOld = (checked, today) => (Date.parse(today) - Date.parse(checked)) / 86_400_000 > contentPolicy.maxVerifiedAgeDays;
 
 export function officialUrl(value) {
   try {
@@ -38,16 +58,17 @@ export function academicYear(today) {
   return start + '/' + (start + 1);
 }
 
-export function publicationState(row, metadata, today) {
+export function publicationState(row, today, { mvp = false } = {}) {
   if (!row || row.confidence !== 'verified' || row.status !== 'published' || row.public_content === false) return 'withheld';
-  if (withheld.has(row.id) || !row.source_name || !officialUrl(row.source_url) ||
+  if (heldById(row, mvp) || !row.source_name || !officialUrl(row.source_url) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(row.last_verified) || row.last_verified > today) return 'withheld';
+  if (mvp && tooOld(row.last_verified, today)) return 'stale';
   if (row.academic_year && row.academic_year !== academicYear(today)) return 'stale';
   if (row.admission_scope === 'cycle') {
     return row.valid_from <= today && row.valid_through >= today ? 'public' : 'stale';
   }
   if (row.admission_scope === 'general') return 'public';
-  if (row.academic_year && row.academic_year !== metadata.current_academic_year) return 'stale';
+  if (row.academic_year && row.academic_year !== contentPolicy.academicYear) return 'stale';
   if (row.id === 'FAQ-032' && today !== row.last_verified) return 'stale';
   const announcement = row.source_url.match(/(?:\/announces\/view\/)(\d+)\//)?.[1];
   const intake = row.category_code === 'B' || admissionCycle.has(row.id);
