@@ -278,6 +278,8 @@ function aiSettings() {
   const stateLabels = { disabled: 'Deaktiv', 'approval-required': 'Təşkilat icazəsi tələb olunur',
     'key-missing': 'Backend açarı qurulmayıb', unverified: 'Qurulub, bağlantı yoxlanmayıb',
     ready: 'Son API sorğusu cavablandı', unavailable: 'Son API sorğusu uğursuz oldu',
+    timeout: 'Provayder vaxtında cavab vermədi',
+    'request-rejected': 'Provayder sorğunu qəbul etmədi',
     'budget-limited': 'Xərc limiti API sorğusunu dayandırdı',
     'rate-limited': 'Tətbiqin dəqiqəlik sorğu limiti dolub', 'provider-rate-limited': 'Provayder sorğu limiti tətbiq edib',
     'key-rejected': 'Provayder açarı qəbul etmədi', 'access-denied': 'API layihəsinin icazəsi çatışmır',
@@ -328,15 +330,24 @@ function aiSettings() {
   const usd = value => '$' + (value / 1_000_000).toFixed(6);
   el('h2', 'AI istifadəsi', root);
   const rejected = Object.entries(usage.modes).filter(([key]) => key.startsWith('GROUNDED_REJECTED_'));
+  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', TIMEOUT: 'timeout',
+    NETWORK: 'şəbəkə', RATE_LIMIT: 'provayder limiti', SERVER: 'provayder xətası', ACCESS: 'açar və ya model icazəsi',
+    REQUEST: 'sorğu qəbul edilmədi', INCOMPLETE: 'yarımçıq cavab', PROVIDER: 'provayder (köhnə qeyd)' };
   metrics([
-    ['Input tokenləri', usage.all.inputTokens], ['Output tokenləri', usage.all.outputTokens],
-    ['Ölçülmüş təxmini xərc', usd(usage.all.measured)],
+    ['Bu gün: API cəhdləri', usage.day.calls],
+    ['Bu gün: input / output tokenləri', usage.day.inputTokens + ' / ' + usage.day.outputTokens],
+    ['Input tokenləri (cəmi)', usage.all.inputTokens], ['Output tokenləri (cəmi)', usage.all.outputTokens],
+    ['Ölçülmüş təxmini xərc (cəmi)', usd(usage.all.measured)],
     ['Bu gün limitə hesablanan xərc', usd(usage.day.committed)],
     ['Bu ay limitə hesablanan xərc', usd(usage.month.committed)],
-    ['API cəhdləri', usage.all.calls], ['Lokal cavablar', usage.modes.LOCAL_FAQ ?? 0],
-    ['Mini cavablar', usage.modes.MINI_AI ?? 0], ['Əsas model cavabları', usage.modes.MAIN_AI ?? 0],
-    ['Grounded: qəbul edilən', usage.modes.GROUNDED_ACCEPTED ?? 0],
-    ['Grounded: rədd edilən', rejected.reduce((sum, [, count]) => sum + count, 0)],
+    ['API cəhdləri (cəmi)', usage.all.calls], ['Lokal cavablar (cəmi)', usage.modes.LOCAL_FAQ ?? 0],
+    ['Mini cavablar (cəmi)', usage.modes.MINI_AI ?? 0], ['Əsas model cavabları (cəmi)', usage.modes.MAIN_AI ?? 0],
+    ['Grounded: qəbul edilən (cəmi)', usage.modes.GROUNDED_ACCEPTED ?? 0],
+    ['Grounded: rədd edilən (cəmi)', rejected.reduce((sum, [, count]) => sum + count, 0)],
+    ['Grounded: rədd səbəbləri', rejected.map(([key, count]) => {
+      const reason = key.slice('GROUNDED_REJECTED_'.length);
+      return (reasonLabels[reason] ?? reason) + ': ' + count;
+    }).join(', ') || '—'],
   ]);
 }
 

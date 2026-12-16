@@ -1,5 +1,5 @@
 export function createGeminiProvider(apiKey, fetchImpl = fetch) {
-  return async payload => {
+  return async (payload, { timeoutMs = 8000 } = {}) => {
     if (!/^gemini-[a-z0-9.-]+$/u.test(payload.model)) throw new Error('Gemini model identifikatoru uyğun deyil.');
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + payload.model + ':generateContent';
     const body = {
@@ -14,12 +14,13 @@ export function createGeminiProvider(apiKey, fetchImpl = fetch) {
     let response, data;
     try {
       response = await fetchImpl(url, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
         headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
-      data = await response.json().catch(() => undefined);
-    } catch {
-      throw Object.assign(new Error('Gemini bağlantısı uğursuz oldu.'), { name: 'APIConnectionError' });
+      data = await response.json().catch(error => { if (error?.name === 'TimeoutError') throw error; });
+    } catch (error) {
+      throw Object.assign(new Error('Gemini bağlantısı uğursuz oldu.'),
+        { name: error?.name === 'TimeoutError' ? 'APIConnectionTimeoutError' : 'APIConnectionError' });
     }
     if (!response.ok) {
       const details = data?.error?.details;

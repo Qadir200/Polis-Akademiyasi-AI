@@ -7,7 +7,7 @@ Son yenilənmə: 16.12.2026, Mərhələ MVP-0 və MVP-1 (tamamlanıb)
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
 | Versiya | MVP-0.1.0 (hazırlıqda). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 189 keçdi, 0 uğursuz, 0 buraxıldı (16.2-dən sonra 182) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
+| Tam test | 191 keçdi, 0 uğursuz, 0 buraxıldı (MVP-1-dən sonra 189) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 223 `published`, 18 `needs_review`, 4 `archived` | Baza surətinə sorğu, 16.12.2026 |
 | Etibarlılıq | 205 `verified`, 22 `partially_verified`, 18 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -27,6 +27,7 @@ Son yenilənmə: 16.12.2026, Mərhələ MVP-0 və MVP-1 (tamamlanıb)
 | 16.2: Grounded Answer rejimi | Tamamlanıb, standart olaraq deaktivdir; canlı API ilə sınanmayıb | Test: `phase16_2.test.mjs` (16 test, saxta provayder) |
 | MVP-0: Git | Tamamlanıb: lokal repozitoriya, `main` budağı, push yoxdur | `git log` |
 | MVP-1: məzmun rejimi və Akademiya üçün Excel | Tamamlanıb; standart rejim `demo` qalır. MVP-də 137 qeyd görünür | Test: `mvp1.test.mjs` (7 test); `export-review.mjs` |
+| Grounded real sınağı | İlk cəhd provayder xətası ilə bitdi, səbəb təsdiqlənməyib (ehtimal: timeout). Düzəliş edilib, təkrar sınaq gözləyir | Baza: `ai_answer_totals`, `ai_daily`; test: `phase16_2.test.mjs` |
 | 17: server, domen, 24/7 | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -42,7 +43,7 @@ Son yenilənmə: 16.12.2026, Mərhələ MVP-0 və MVP-1 (tamamlanıb)
 
 ## Qeydlər
 
-- Testlər layihənin kökündə `faq-restored-*.sqlite-shm/-wal` faylları qoyur. Hazırda 28 belə fayl var və silinməyib.
+- Testlər layihənin kökündə `faq-restored-*.sqlite-shm/-wal` faylları qoyur. Hazırda 32 belə fayl var və silinməyib.
 - Unit faylları real Linux serverində işə salınmayıb. Yalnız göstərdikləri faylların mövcudluğu test olunub.
 - Release skripti `.env` olmayan müvəqqəti surətdə işlədilib: paket yığıldı, server açıldı, `/healthz` və `/readyz` 200 qaytardı. Məxfi dəyər yoxlaması yalnız saxta dəyərlə sınanıb.
 - Təklif (tətbiq olunmayıb): `model-config.json`-da mini modellərin `maxOutputTokens` dəyərini 400 etmək. Grounded hazırda yalnız əsas modeli işlədir.

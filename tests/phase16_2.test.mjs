@@ -23,14 +23,14 @@ function setup(t, { respond = () => reply(good), mode = 'grounded', demoSafe = t
   t.after(() => store.close());
   const config = readModelConfig();
   const local = createRagService(store, { config, date, demoSafe });
-  const calls = [];
+  const calls = [], timeouts = [];
   const ai = createHybridAI(store, local, {
     config, date, wait: async () => {},
-    provider: provider ?? (async payload => { calls.push(payload); return respond(payload, calls.length); }),
+    provider: provider ?? (async (payload, options) => { calls.push(payload); timeouts.push(options?.timeoutMs); return respond(payload, calls.length); }),
     env: gemini ? { POLIS_AI_PROVIDER: 'gemini', POLIS_GEMINI_AUTHORIZED: '1' } : { POLIS_AI_PROVIDER: 'openai', POLIS_OPENAI_AUTHORIZED: '1' },
   });
   ai.configure({ ...ai.admin().settings, enabled: true, answerMode: mode, ...settings });
-  return { ai, calls, config, local, store };
+  return { ai, calls, config, local, store, timeouts };
 }
 
 async function rejects(t, output, reason, question = founded) {
@@ -68,7 +68,7 @@ test('Grounded: uydurma rəqəm, tarix, link, ID və pozuq çıxış rədd edili
   await rejects(t, reply('a'.repeat(1201)), 'LENGTH');
   await rejects(t, { status: 'completed', usage, output_text: 'JSON deyil' }, 'SCHEMA');
   await rejects(t, { status: 'completed', usage, output_text: JSON.stringify({ answer: good, faq_ids: ['FAQ-001'], insufficient: false, x: 1 }) }, 'SCHEMA');
-  await rejects(t, { ...reply(good), status: 'incomplete' }, 'PROVIDER');
+  await rejects(t, { ...reply(good), status: 'incomplete' }, 'INCOMPLETE');
 });
 
 test('Validator: rəqəm bütöv müqayisə olunur, yazılış fərqi nəzərə alınır', () => {
@@ -102,12 +102,49 @@ test('Grounded: insufficient halında təhlükəsiz yönləndirmə göstərilir'
 });
 
 test('Grounded: provayder xətası və timeout halında lokal FAQ göstərilir', async t => {
-  for (const error of [Object.assign(new Error('x'), { status: 500 }), Object.assign(new Error('x'), { name: 'APIConnectionTimeoutError' })]) {
-    const { ai, calls, local } = setup(t, { respond: () => { throw error; } });
+  for (const [details, reason, attempts, connection] of [
+    [{ name: 'APIConnectionTimeoutError' }, 'TIMEOUT', 1, 'timeout'],
+    [{ name: 'APIConnectionError' }, 'NETWORK', 2, 'unavailable'],
+    [{ status: 429 }, 'RATE_LIMIT', 2, 'provider-rate-limited'],
+    [{ status: 503 }, 'SERVER', 2, 'unavailable'],
+    [{ status: 401 }, 'ACCESS', 1, 'key-rejected'],
+    [{ status: 404 }, 'ACCESS', 1, 'model-unavailable'],
+    [{ status: 400 }, 'REQUEST', 1, 'request-rejected'],
+  ]) {
+    const { ai, calls, local, timeouts } = setup(t, { respond: () => { throw Object.assign(new Error('x'), details); } });
     const result = await ai.answer(founded);
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, attempts, reason);
+    assert.deepEqual(new Set(timeouts), new Set([20_000]));
     assert.equal(result.message, local.answer(founded).message);
-    assert.equal(ai.admin().usage.modes.GROUNDED_REJECTED_PROVIDER, 1);
+    const { modes } = ai.admin().usage;
+    assert.deepEqual(Object.entries(modes).filter(([key]) => key.startsWith('GROUNDED')), [['GROUNDED_REJECTED_' + reason, 1]]);
+    assert.equal(ai.admin().connection, connection);
+  }
+});
+
+test('Təqdimat rejimi: timeout parametri verilmir və təkrar cəhd qalır', async t => {
+  const { ai, calls, timeouts } = setup(t, { mode: 'presentation',
+    respond: () => { throw Object.assign(new Error('x'), { name: 'APIConnectionTimeoutError' }); } });
+  await ai.answer(founded);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(timeouts, [undefined, undefined]);
+});
+
+test('Adapterlər: verilən timeout işləyir, timeout və şəbəkə xətası fərqləndirilir', async () => {
+  const hang = (_url, { signal }) => new Promise((_, reject) => {
+    const alive = setInterval(() => {}, 1000);
+    signal.addEventListener('abort', () => { clearInterval(alive); reject(signal.reason); });
+  });
+  const slowBody = async (_url, { signal }) => ({ ok: true, json: () => hang(null, { signal }) });
+  const offline = async () => { throw new TypeError('synthetic'); };
+  const payload = { model: 'gemini-test', instructions: 'x', input: 'x', max_output_tokens: 64, reasoning: { effort: 'low' },
+    text: { format: { schema: {} } } };
+  const name = expected => error => error.name === expected;
+  for (const [create, respond] of [[createGeminiProvider, hang], [createGeminiProvider, slowBody], [createOpenAIProvider, hang]]) {
+    await assert.rejects(create('synthetic', respond)(payload, { timeoutMs: 30 }), name('APIConnectionTimeoutError'));
+  }
+  for (const create of [createGeminiProvider, createOpenAIProvider]) {
+    await assert.rejects(create('synthetic', offline)(payload), name('APIConnectionError'));
   }
 });
 
