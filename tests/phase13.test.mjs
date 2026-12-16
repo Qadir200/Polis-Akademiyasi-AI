@@ -36,7 +36,7 @@ test('Demo-safe policy köhnə dövr və qismən təsdiqli məzmunu saxlayır, s
 
 test('Production validator məcburi sahələri və şərti sirləri yoxlayır', t => {
   const data = temporary(t);
-  const base = { NODE_ENV: 'production', PORT: '49213', POLIS_DATA_DIR: data, POLIS_AI_PROVIDER: 'gemini',
+  const base = { NODE_ENV: 'production', PORT: '49213', POLIS_DATA_DIR: data, POLIS_AI_PROVIDER: 'gemini', POLIS_CONTENT_MODE: 'mvp',
     POLIS_GEMINI_AUTHORIZED: '0', POLIS_OPENAI_AUTHORIZED: '0', WHATSAPP_ENABLED: '0' };
   assert.equal(validateProductionConfig(base, 'app'), true);
   assert.throws(() => validateProductionConfig({ ...base, POLIS_GEMINI_AUTHORIZED: '1' }, 'app'), /GEMINI_API_KEY/u);
@@ -93,7 +93,7 @@ test('Systemd, monitor, off-host və Caddy production müqavilələri mövcuddur
   const caddy = read('../Caddyfile.production.example');
   assert.match(app, /Restart=always/u);
   assert.match(app, /production-config\.mjs app/u);
-  assert.match(app, /operations-check\.mjs readiness/u);
+  assert.match(app, /operations-check\.mjs wait-ready/u);
   assert.match(monitor, /operations-check\.mjs snapshot/u);
   assert.match(offsite, /rclone copy/u);
   assert.match(offsite, /--immutable/u);

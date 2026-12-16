@@ -17,6 +17,8 @@ export function validateProductionConfig(env = process.env, mode = 'app') {
     const info = data && lstatSync(data, { throwIfNoEntry: false });
     if (!info?.isDirectory() || info.isSymbolicLink()) errors.push('POLIS_DATA_DIR_DIRECTORY');
     else try { accessSync(data, constants.R_OK | constants.W_OK); } catch { errors.push('POLIS_DATA_DIR_ACCESS'); }
+    // Without it the server would silently start in demo mode.
+    requireValue('POLIS_CONTENT_MODE');
     try { contentMode(env); } catch { errors.push('POLIS_CONTENT_MODE'); }
     requireValue('POLIS_AI_PROVIDER', value => ['openai', 'gemini'].includes(value));
     if (enabled(env.POLIS_OPENAI_AUTHORIZED)) requireValue('OPENAI_API_KEY');

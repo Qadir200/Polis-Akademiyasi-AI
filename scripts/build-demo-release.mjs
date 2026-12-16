@@ -20,7 +20,9 @@ if (existsSync(frozen)) {
 if (!existsSync(backup)) throw new Error('Backup tapılmadı.');
 mkdirSync(stage, { recursive: false });
 
-for (const name of ['START.bat', 'package.json', 'package-lock.json', '.env.example', 'VERSION']) {
+for (const name of ['START.bat', 'package.json', 'package-lock.json', '.env.example', 'VERSION',
+  'START-MVP.bat', 'Caddyfile.production.example', 'README.md', 'ARCHITECTURE.md', 'DEVELOPER_GUIDE.md',
+  'ADMIN_GUIDE.md', 'DEPLOYMENT_GUIDE.md', 'WHATSAPP_ACTIVATION_GUIDE.md', 'RELEASE_BLOCKERS.md', 'CHANGELOG.md']) {
   copyFileSync(join(root, name), join(stage, name));
 }
 for (const directory of ['src', 'public', 'data', 'config', 'scripts', 'deploy', 'node_modules']) {

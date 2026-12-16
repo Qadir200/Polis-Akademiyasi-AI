@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. The frozen Demo V1.0 is finished; the project is now being prepared as a separate MVP (`VERSION`, MVP-0.2.0). Real WhatsApp and public production are still disabled.
+Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. The frozen Demo V1.0 is finished; the project is now being prepared as a separate MVP (`VERSION`, MVP-1.0.0). Real WhatsApp and public production are still disabled.
 
 **Core principle: answers come only from approved FAQ records matched locally, and any LLM failure falls back to the local answer.** By default (`presentation`) the LLM never writes answers; it only returns a JSON presentation plan (order, label, review). The opt-in `grounded` mode is the one exception: the LLM writes the answer from the matched records, and a validator checks it before anyone sees it.
 
@@ -51,10 +51,11 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
 | MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
 | MVP-0.2: search gaps, admin wording, `START-MVP.bat` | Code done; live check incomplete (Gemini 503/timeouts used up the 10 allowed calls) | `tests/mvp0_2.test.mjs`, `PROJECT_STATE.md` |
+| MVP-1.0: guides, deploy fixes, portable ZIP, tag `mvp-1.0.0` | Done; deploy files still not run on a real server | `tests/mvp1_0.test.mjs`, `CHANGELOG.md` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
 | 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
 
-- Full suite: 218/218 on 2026-12-16, after MVP-0.2. Older reports say 143, 155 or 157.
+- Full suite: 221/221 on 2026-12-16, after MVP-1.0. Older reports say 143, 155 or 157.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
 - Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
 - Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
@@ -67,12 +68,12 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 
 ### Missing documents
 
-The project folder has no `.md` files except this one and `PROJECT_STATE.md` (recreated on 2026-12-16). Surviving copies:
+Current guides in the root: README, ARCHITECTURE, DEVELOPER_GUIDE, ADMIN_GUIDE, DEPLOYMENT_GUIDE, WHATSAPP_ACTIVATION_GUIDE, RELEASE_BLOCKERS, CHANGELOG, PROJECT_STATE. Keep them in step with the code; the first eight ship in the portable ZIP. Older copies:
 - `release-artifacts/*.zip`: README, ARCHITECTURE, DEVELOPER_GUIDE, TECHNICAL_HANDOVER, FINAL_DEMO_ACCEPTANCE_REPORT, DATABASE_DOCUMENTATION, API_REFERENCE, OPERATIONS_GUIDE, REAL_WHATSAPP_READINESS_CHECKLIST and others. Read them without modifying the ZIP. They describe the old flat layout.
 - `..\Polis-Akademiyasi-AI-BACKUP-13-12-2026\`: AGENTS.md, PROJECT_STATE.md (13 Dec, phase 12.2.3, 143 tests, outdated), FINAL_REPORT (10.3+11), phase 1–10 reports, VPS_DEPLOYMENT, WHATSAPP_SETUP. `..\Polis-Akademiyasi-AI - BACKUP\` is older (phases 1–8). Both backups are read-only; never modify them.
 - AGENTS.md rules (carried over): work only in this folder; read only task-relevant files; minimal targeted changes; no needless dependencies or paid services; run related tests plus a final regression; short reports; update PROJECT_STATE.md after each phase; never trade safety or correctness for tokens.
 - Never reproduce `WhatsApp AI Assistant üçün davranış və cavablandırma qaydaları.md` (in the backups) as new rules without asking; it is the original answer-behaviour spec.
-- Not found anywhere: DEMO_V1_RELEASE_REPORT, DESIGN_SYSTEM, REAL_WHATSAPP_PHASE_1/2/3_REPORT, OPENAI_PHASE_16_REPORT, DEEP_AUDIT/POST_AUDIT/PRODUCTION_READINESS/FINAL_PRE_LAUNCH reports, CONTENT_APPROVAL, RELEASE_BLOCKERS, DEMO_FINAL_REPORT, WHATSAPP_FIRST_PREMIUM_DESIGN_V1_REPORT and DEPLOYMENT_GUIDE.
+- Not found anywhere: DEMO_V1_RELEASE_REPORT, DESIGN_SYSTEM, REAL_WHATSAPP_PHASE_1/2/3_REPORT, OPENAI_PHASE_16_REPORT, DEEP_AUDIT/POST_AUDIT/PRODUCTION_READINESS/FINAL_PRE_LAUNCH reports, CONTENT_APPROVAL, DEMO_FINAL_REPORT and WHATSAPP_FIRST_PREMIUM_DESIGN_V1_REPORT.
 - The ZIP also has ADMIN_GUIDE, CHANGELOG, DEMO_CONTENT_POLICY, DEMO_RISKY_TOPICS, DEMO_SAFE_FAQ_LIST, DEMO_TO_PRODUCTION, INSTALLATION_GUIDE, PORTABLE_DEMO_INSTALL, TROUBLESHOOTING.
 
 ## Local run (as used in the handover)
@@ -103,7 +104,7 @@ node --test --test-name-pattern="Gemini" tests/phase4.test.mjs
 node src/faq-admin.mjs stats                # also: unanswered, add, edit, approve, archive, backup
 node src/faq-restore.mjs <faq-backup-*.sqlite>    # writes a new faq-restored-*.sqlite
 node src/backup-operations.mjs create       # or: check
-node src/operations-check.mjs readiness     # or: liveness, backup, snapshot (default PORT here is 49213)
+node src/operations-check.mjs readiness     # or: liveness, wait-ready (30 s, used by systemd), backup, snapshot (default PORT here is 49213)
 ```
 
 - If the default port is taken, the server picks a free one and prints it. An explicit `PORT` gets no such fallback.
@@ -197,6 +198,8 @@ An LLM call needs all of: every part of the question answered locally (or candid
 ## Deployment
 
 Target: a Linux VPS with the systemd units in `deploy/`, Caddy in front (`Caddyfile.production.example`), port 49213, code in `/opt/polis-akademiyasi-ai` (read-only) and data in `/var/lib/polis-ai`. The units cover the app, daily encrypted backups, off-site copy through rclone, and monitoring.
+
+Production refuses to start without `POLIS_CONTENT_MODE`; `deploy/app.env.example` is the server `.env` template (`mvp`, no keys).
 
 At startup the app is checked against an integrity manifest. Add new runtime files to `runtimeFiles` in `src/deployment-integrity.mjs`, and regenerate the manifest on each deploy.
 

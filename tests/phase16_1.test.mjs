@@ -28,6 +28,10 @@ test('Unit fayllarının Exec sətirlərindəki hər layihə faylı mövcuddur',
   assert.deepEqual(missing, []);
 });
 
+const rootFiles = ['START.bat', 'package.json', 'package-lock.json', '.env.example', 'VERSION',
+  'START-MVP.bat', 'Caddyfile.production.example', 'README.md', 'ARCHITECTURE.md', 'DEVELOPER_GUIDE.md',
+  'ADMIN_GUIDE.md', 'DEPLOYMENT_GUIDE.md', 'WHATSAPP_ACTIVATION_GUIDE.md', 'RELEASE_BLOCKERS.md', 'CHANGELOG.md'];
+
 // A throwaway project: the script takes its root from its own location, so the real .env is never read.
 function fixture(context) {
   const base = mkdtempSync(join(tmpdir(), 'polis-release-'));
@@ -37,7 +41,7 @@ function fixture(context) {
     mkdirSync(join(project, name), { recursive: true });
     writeFileSync(join(project, name, 'sample.txt'), name);
   }
-  for (const name of ['START.bat', 'package.json', 'package-lock.json', '.env.example', 'VERSION']) {
+  for (const name of rootFiles) {
     writeFileSync(join(project, name), name);
   }
   const script = join(project, 'scripts', 'build-demo-release.mjs');
@@ -55,8 +59,8 @@ test('Release skripti yeni strukturu paketləyir, test və .env fayllarını kə
   const stage = join(base, 'stage');
   const result = run(stage);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(readdirSync(stage).sort(), ['.env.example', 'PACKAGE_MANIFEST.sha256', 'START.bat', 'VERSION', 'config',
-    'data', 'deploy', 'faq-local.sqlite', 'node_modules', 'package-lock.json', 'package.json', 'public', 'scripts', 'src']);
+  assert.deepEqual(readdirSync(stage).sort(), [...rootFiles, 'PACKAGE_MANIFEST.sha256', 'config',
+    'data', 'deploy', 'faq-local.sqlite', 'node_modules', 'public', 'scripts', 'src'].sort());
   assert.deepEqual(readdirSync(join(stage, 'scripts')), ['sample.txt']);
   assert.match(readFileSync(join(stage, 'PACKAGE_MANIFEST.sha256'), 'utf8'), /  src\/sample\.txt\n/u);
   assert.doesNotMatch(result.stdout + result.stderr, /saxta-deyer/u);

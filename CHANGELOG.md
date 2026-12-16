@@ -1,0 +1,26 @@
+# Dəyişiklik tarixçəsi
+
+## MVP-1.0.0 — 16 dekabr 2026
+
+- README, arxitektura, proqramçı və administrator təlimatları yeni struktura uyğun yazıldı.
+- Serverə quraşdırma, WhatsApp aktivləşdirmə təlimatları və qalan şərtlərin siyahısı əlavə olundu.
+- Server üçün `.env` nümunəsi əlavə olundu. `POLIS_CONTENT_MODE` yazılmayıbsa, production serveri açılmır.
+- systemd servisi açılışda serverin hazır olmasını 30 saniyəyədək gözləyir (əvvəl dərhal uğursuz olurdu).
+- Caddy nümunəsində vaxt limitləri düzgün bloka köçürüldü.
+- Portativ paketə `START-MVP.bat`, Caddy nümunəsi və sənədlər daxil edildi.
+
+## MVP-0.2.0 — 16 dekabr 2026
+
+- Axtarış: rus bölməsi, "rektor" və rəsmi əlaqə nömrəsi olan FAQ-lar. Sualın cavabsız hissəsi ayrıca bildirilir.
+- Admin paneldə status və AI sayğaclarının adları aydınlaşdırıldı.
+- `START-MVP.bat` əlavə olundu.
+
+## MVP-0.1.0 — 16 dekabr 2026
+
+- Kod `src/`, `public/`, `config/`, `data/`, `deploy/`, `tests/` qovluqlarına bölündü, Git başladıldı.
+- MVP məzmun rejimi və Akademiya üçün yoxlama cədvəli.
+- FAQ əsasında AI cavabı, cavab yoxlayıcısı, namizəd FAQ-lar, davam sualları, cavab müddəti statistikası.
+
+## Demo V1.0 — 15 dekabr 2026 (dondurulub)
+
+- Lokal FAQ çatbotu, WhatsApp simulyatoru və admin panel. Final yoxlama: 155/155 test.

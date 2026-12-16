@@ -37,12 +37,22 @@ export async function operationalSnapshot(env = process.env) {
   } finally { store.close(); }
 }
 
-export async function runOperationsCheck(command, env = process.env) {
+export async function runOperationsCheck(command, env = process.env, waitMs = 30_000) {
   if (command === 'liveness') return { ok: await localStatus('/healthz', env) };
   if (command === 'readiness') return { ready: await localStatus('/readyz', env) };
+  // Right after start the server is not listening yet, so systemd waits for it here.
+  if (command === 'wait-ready') {
+    for (const deadline = Date.now() + waitMs; ;) {
+      try { return { ready: await localStatus('/readyz', env) }; }
+      catch (error) {
+        if (Date.now() >= deadline) throw error;
+        await new Promise(done => setTimeout(done, 500));
+      }
+    }
+  }
   if (command === 'backup') return { ok: true, backup: await checkBackupHealth(env) };
   if (command === 'snapshot') return operationalSnapshot(env);
-  throw new Error('Əmrlər: liveness | readiness | backup | snapshot.');
+  throw new Error('Əmrlər: liveness | readiness | wait-ready | backup | snapshot.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

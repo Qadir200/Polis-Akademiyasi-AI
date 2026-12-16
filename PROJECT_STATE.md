@@ -1,13 +1,13 @@
 # PROJECT_STATE
 
-Son yenilənmə: 16.12.2026, Mərhələ MVP-0.2 (kod tamamlanıb, canlı sınaq natamam)
+Son yenilənmə: 16.12.2026, Mərhələ MVP-1.0 (tamamlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-0.2.0 (hazırlıqda). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 218 keçdi, 0 uğursuz (MVP-0.2-dən əvvəl 211) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
+| Versiya | MVP-1.0.0 (Git tag: `mvp-1.0.0`). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Tam test | 221 keçdi, 0 uğursuz (MVP-1.0-dan əvvəl 218) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -32,11 +32,14 @@ Son yenilənmə: 16.12.2026, Mərhələ MVP-0.2 (kod tamamlanıb, canlı sınaq 
 | 16.4: davam sualları, 2 x 10 s timeout, cavab müddəti statistikası, şərt sözü yoxlaması | Tamamlanıb. 40 sualla real sınaqda istifadəçi 14 ✅, 2 ⚠️, 24 ❌ nəticə görürdü: lokal axtarış çox sərt idi | Test: `phase16_4.test.mjs` (5 test); `exports/ai-sinaq-16-4.md` |
 | 16.5: AI üçün namizəd FAQ-lar, sinonimlər, Bəli/Xeyr, tədris ili və 503 düzəlişi | Tamamlanıb. Eyni 40 sualın real təkrarı: 35 ✅, 5 ⚠️, 0 ❌. 20 yeni sualla kor sınaq: 15 ✅, 2 ⚠️, 3 ❌, uydurma cavab yoxdur | Test: `phase16_5.test.mjs` (8 test); `exports/ai-sinaq-16-5.md`, `exports/ai-kor-sinaq.md` |
 | MVP-0.2: axtarış düzəlişləri, interfeys mətnləri, `START-MVP.bat` | Kod tamamlanıb. Canlı sınaq natamamdır: 10 çağırış limitində 6 sual AI-yə getdi, 3-ü cavablandı, 2-si Gemini-nin 503/timeout xətası ilə qaldı ("maaş", "metro"), 1-də AI uyğun FAQ tapmadı | Test: `mvp0_2.test.mjs` (7 test, saxta provayder); real çağırışlar 16.12.2026 |
-| 17: server, domen, 24/7 | Başlanmayıb | İstifadəçinin yol xəritəsi |
+| MVP-1.0: sənədlər, deploy düzəlişləri, portativ paket | Tamamlanıb. Deploy fayllarında tapılıb düzəldilən: açılış yoxlaması server qalxmadan uğursuz olurdu; Caddy vaxt limitləri səhv blokda idi; məzmun rejimi yazılmayanda server demo rejimində açılırdı. Real Linux və Caddy ilə yoxlanmayıb | Test: `mvp1_0.test.mjs` (3 test) |
+| 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
 
 ## Blocker-lər
+
+Kimdən nə lazımdır: [RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md).
 
 | Blocker | Mənbə |
 |---|---|
