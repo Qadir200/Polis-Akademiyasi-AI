@@ -23,10 +23,24 @@ function blockedKind(question, normalized) {
 }
 
 export const blockedInput = question => blockedKind(question, normalize(question));
-const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa'.split(' '));
+const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa xahis edirem bildirin bildirmeyinizi deyin yazin'.split(' '));
 const stem = word => word.replace(/^(.{4,}?)(?:lar|ler)(?:i|in|de|da|den|dan)?$/u, '$1')
   .replace(/^(.{4,}?)(?:lidir|lidir|dir|dur|dan|den|nin|nin|na|ne|da|de|in|un|i|u)$/u, '$1');
-const terms = value => [...new Set(normalize(value).split(' ').filter(word => word && !stop.has(word)).map(stem))];
+// Everyday words for the same topic. Opposites such as "pulsuz" and "ödənişli" share a topic, so a reply must not say yes or no.
+const synonyms = [[/^(?:pullu|pulsuz|odenis)/u, 'odenis'], [/^(?:maas|teminat)/u, 'teminat'], [/^oxu(?:maq|maga|yan|yur|yar)/u, 'tehsil'],
+  [/^(?:yaran|yarad|tesis)/u, 'yarad'], [/^fa[iy]+z/u, 'faiz']];
+const topic = word => synonyms.find(([pattern]) => pattern.test(word))?.[1] ?? word;
+const terms = value => [...new Set(normalize(value).split(' ').filter(word => word && !stop.has(word) && !/^akademi?ya/u.test(word))
+  .map(word => topic(stem(word))))];
+
+// "Bəli" and "Xeyr" answer the record's own main question, not a differently worded one.
+export function neutral(text) {
+  const rest = text.replace(/^(?:bəli|xeyr)(?!\p{L})[\s.,:;!–—-]*/iu, '');
+  return rest ? rest[0].toLocaleUpperCase('az') + rest.slice(1) : text;
+}
+
+// Below minScore, or far behind the best match, a record is not offered to the AI as a candidate.
+const minScore = 0.3, maxGap = 0.2;
 
 function near(a, b) {
   if (a === b) return 1;
@@ -63,6 +77,7 @@ const durations = [[/^eyani(?:de|da)?(?: tehsil\w*)?(?: (?:bes|nece il\w*))?$/u,
 const followups = {
   'FAQ-076': durations, 'FAQ-102': durations, 'FAQ-103': durations,
   'FAQ-077': [[/^mebleg\w*$/u, 'FAQ-127'], [/^yataqxana(?: da)?$/u, 'FAQ-146']],
+  'FAQ-025': [[/^telefon(?:u|lari)?$/u, 'FAQ-210']],
   'FAQ-209': [[/^telefon(?:u|lari)?$/u, 'FAQ-210']],
   'FAQ-210': [[/^unvan(?:i)?$/u, 'FAQ-209']],
 };
@@ -88,6 +103,16 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     }
   }
   const cache = new Map();
+  const rank = input => index.map(item => ({
+    row: item.row,
+    score: Math.max(...item.variants.map(variant => similarity(input, variant.terms))) * 0.92 +
+      0.08 * similarity(input, item.keywords),
+  })).sort((a, b) => b.score - a.score);
+  const certain = ([first, second]) => first?.score >= 0.73 && !(second && first.score - second.score < 0.045);
+  const searchTerms = q => terms(q.replace(/^bes /u, ''));
+  const enough = input => input.length > 1 || input[0]?.length >= 5;
+  const otherYear = question => [...question.matchAll(/\b(20\d{2})\s*[/-]\s*(20\d{2})\b/gu)]
+    .some(match => match.slice(1).join('/') !== academicYear(date()));
   let cacheDate;
   const state = row => publicationState(row, date(), { mvp });
   const source = row => ({
@@ -140,15 +165,40 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     return cache.get(row.id);
   };
 
+  function findRoute(q, previousId) {
+    const previous = byId.get(previousId);
+    const contextual = !previous ? [] : isAdmission(previous) ? [[partTime, 'FAQ-131']]
+      : state(previous) === 'public' ? followups[previousId] ?? [] : [];
+    // Without a related topic, a bare "qiyabi" means the length of part-time study.
+    return [...contextual, ...aliases, [partTime, 'FAQ-102']].find(([pattern]) => pattern.test(q.replace(/^bes /u, '')));
+  }
+  const respondTo = (q, row) => {
+    const result = answer(row);
+    return result.kind === 'answer' && normalize(row.question) !== q ? { ...result, message: neutral(result.message) } : result;
+  };
+  const publicRecord = id => {
+    const row = byId.get(id);
+    if (state(row) === 'public' && !demoRisk(row)) {
+      return { id, question: row.question, answer: row.answer, source: source(row), year: row.academic_year };
+    }
+  };
+
   return {
     blocked: question => blockedKind(question, normalize(question)),
     unavailable,
     isExact: question => exactIndex.has(normalize(question)),
-    publicRecord(id) {
-      const row = byId.get(id);
-      if (state(row) === 'public' && !demoRisk(row)) {
-        return { id, question: row.question, answer: row.answer, source: source(row), year: row.academic_year };
-      }
+    publicRecord,
+    // Visible records near a question the local search could not settle; undefined when it was settled or refused.
+    candidates(question, previousId, limit) {
+      const q = normalize(question);
+      if (question.length > 500 || blockedKind(question, q) || otherYear(question) || exactIndex.has(q)) return;
+      const route = findRoute(q, previousId);
+      if (route && byId.has(route[1])) return;
+      const matches = rank(searchTerms(q));
+      if (enough(searchTerms(q)) && certain(matches)) return;
+      const floor = Math.max(minScore, (matches[0]?.score ?? 0) - maxGap);
+      return matches.filter(item => item.score >= floor).map(item => publicRecord(item.row.id)).filter(record => record &&
+        !blockedInput(record.question) && !blockedInput(record.answer)).slice(0, limit);
     },
     related(id, limit) {
       const primary = byId.get(id);
@@ -176,38 +226,26 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       if (blocked === 'restricted') {
         return fallback('restricted', 'Yalnız Polis Akademiyasının ictimai FAQ məlumatları üzrə kömək edə bilərəm.');
       }
-      const years = [...question.matchAll(/\b(20\d{2})\s*[/-]\s*(20\d{2})\b/gu)].map(match => match.slice(1).join('/'));
       const exact = exactIndex.get(q) ?? [];
       const exactAnnouncement = exact.some(item => item.row.id === 'FAQ-032');
-      if (years.some(year => year !== academicYear(date())) && !exactAnnouncement) {
+      if (otherYear(question) && !exactAnnouncement) {
         return old();
       }
       if (exact.length) {
         // Both records state the same benefit for this shared alternative.
         if (q === 'yataqxana pulsuzdur' && exact.map(item => item.row.id).sort().join(',') === 'FAQ-126,FAQ-146') {
-          return answer(byId.get('FAQ-146'));
+          return respondTo(q, byId.get('FAQ-146'));
         }
         const distinct = new Set(exact.map(item => normalize(item.row.answer)));
         if (distinct.size > 1) return fallback('conflict', 'Bu suala bir neçə fərqli qeyd uyğun gəlir. Dəqiq cavab üçün Akademiya ilə əlaqə saxlayın.');
-        return answer(exact.find(item => state(item.row) === 'public')?.row ?? exact[0].row);
+        return respondTo(q, exact.find(item => state(item.row) === 'public')?.row ?? exact[0].row);
       }
-      const previous = byId.get(previousId);
-      const contextual = !previous ? [] : isAdmission(previous) ? [[partTime, 'FAQ-131']]
-        : state(previous) === 'public' ? followups[previousId] ?? [] : [];
-      // Without a related topic, a bare "qiyabi" means the length of part-time study.
-      const route = [...contextual, ...aliases, [partTime, 'FAQ-102']].find(([pattern]) => pattern.test(q.replace(/^bes /u, '')));
-      if (route && byId.has(route[1])) return answer(byId.get(route[1]));
-      const input = terms(q);
-      if (input.length < 2) return unavailable();
-      const matches = index.map(item => ({
-        row: item.row,
-        score: Math.max(...item.variants.map(variant => similarity(input, variant.terms))) * 0.92 +
-          0.08 * similarity(input, item.keywords),
-      })).sort((a, b) => b.score - a.score);
-      const [first, second] = matches;
-      if (!first || first.score < 0.73) return unavailable();
-      if (second && first.score - second.score < 0.045) return unavailable();
-      return answer(first.row);
+      const route = findRoute(q, previousId);
+      if (route && byId.has(route[1])) return respondTo(q, byId.get(route[1]));
+      const input = searchTerms(q);
+      if (!enough(input)) return unavailable();
+      const matches = rank(input);
+      return certain(matches) ? respondTo(q, matches[0].row) : unavailable();
     },
   };
 }

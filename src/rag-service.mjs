@@ -36,13 +36,17 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     }
     return provider;
   }
-  function plan(question, previousId) {
+  function plan(question, previousId, { candidates = false } = {}) {
     const local = current();
     const fragments = local.blocked(question) || local.isExact(question) ? [question] : splitQuestions(question);
     const parts = fragments.length >= 2 && fragments.length <= 4 ? fragments : [question];
     let context = previousId;
+    const groups = [];
     const answers = parts.map(part => {
       const result = local.answer(part, context);
+      if (candidates && result.kind !== 'answer') {
+        groups.push(result.kind === 'unavailable' ? local.candidates(part, context, config.evidenceLimit) : undefined);
+      }
       context = result.id ?? result.topicId ?? context;
       return result;
     });
@@ -65,10 +69,20 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
       }
     }
     const hasEvidence = matched.length > 0 && matched.every(id => evidence.some(record => record.id === id));
+    // Offer candidates only when every unanswered part was merely unmatched, never when it was withheld or refused.
+    let offered;
+    if (groups.length && groups.every(Boolean) && groups.some(group => group.length)) {
+      const known = matched.map(id => local.publicRecord(id));
+      if (known.every(record => record && !local.blocked(record.question) && !local.blocked(record.answer))) {
+        const queue = Array.from({ length: config.evidenceLimit }, (_, i) => groups.map(group => group[i])).flat().filter(Boolean);
+        offered = { required: [...new Set(matched)], groups: groups.map(group => group.map(record => record.id)),
+          records: [...new Map([...known, ...queue].map(record => [record.id, record])).values()] };
+      }
+    }
     const complex = parts.length > 1 || question.trim().split(/\s+/u).length >= 22;
     const plannedMode = !hasEvidence || (parts.length === 1 && local.isExact(question))
       ? modes.LOCAL_FAQ : complex ? modes.MAIN_AI : modes.MINI_AI;
-    return { answers, related, evidence, plannedMode, revision: snapshot.revision, date: date(),
+    return { answers, related, evidence, plannedMode, revision: snapshot.revision, date: date(), ...(offered ? { offered } : {}),
       apiEligible: hasEvidence && !parts.every(part => local.isExact(part)) };
   }
   function finish({ answers, related, plannedMode }, mode = modes.LOCAL_FAQ, presentation = answers, record = true) {

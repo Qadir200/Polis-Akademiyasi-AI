@@ -347,6 +347,7 @@ function aiSettings() {
     ['API cəhdləri (cəmi)', usage.all.calls], ['Lokal cavablar (cəmi)', usage.modes.LOCAL_FAQ ?? 0],
     ['Mini cavablar (cəmi)', usage.modes.MINI_AI ?? 0], ['Əsas model cavabları (cəmi)', usage.modes.MAIN_AI ?? 0],
     ['Grounded: qəbul edilən (cəmi)', usage.modes.GROUNDED_ACCEPTED ?? 0],
+    ['AI namizəd seçimi (cəmi)', 'seçildi: ' + (usage.modes.CANDIDATE_SELECTED ?? 0) + ' / uyğun yox: ' + (usage.modes.CANDIDATE_NONE ?? 0)],
     ['Grounded: rədd edilən (cəmi)', rejected.reduce((sum, [, count]) => sum + count, 0)],
     ['Grounded: rədd səbəbləri', rejected.map(([key, count]) => {
       const reason = key.slice('GROUNDED_REJECTED_'.length);

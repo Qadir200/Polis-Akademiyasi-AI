@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { blockedInput } from './answer-provider.mjs';
+import { blockedInput, neutral } from './answer-provider.mjs';
 import { bakuDate } from './faq-repository.mjs';
-import { checkGrounded, groundedFormat, groundedInstruction, maskQuestion } from './grounded-answer.mjs';
+import { candidateInstruction, checkGrounded, groundedFormat, groundedInstruction, maskQuestion } from './grounded-answer.mjs';
 import { modes, readModelConfig } from './rag-service.mjs';
 import { createOpenAIProvider } from './openai-provider.mjs';
 import { createGeminiProvider } from './gemini-provider.mjs';
@@ -56,7 +56,7 @@ const failure = error => timedOut(error) ? 'timeout' : error?.status === 429 ? '
 
 export function createHybridAI(store, local, {
   config = readModelConfig(), date = bakuDate, env = process.env, provider, clock = Date.now,
-  wait = () => new Promise(resolve => setTimeout(resolve, 200)),
+  wait = ms => new Promise(resolve => setTimeout(resolve, ms)),
 } = {}) {
   const selectedProvider = env.POLIS_AI_PROVIDER?.trim() || 'openai';
   const gemini = selectedProvider === 'gemini';
@@ -104,25 +104,26 @@ export function createHybridAI(store, local, {
     },
     async answer(question, previousId, { record = true } = {}) {
       const current = settings();
-      const plan = local.plan(question, previousId);
+      const plan = local.plan(question, previousId, { candidates: current.enabled && current.answerMode === 'grounded' });
       const finish = (mode, presentation, source = plan) => local.finish(source, mode, presentation, record);
       const grounded = current.answerMode === 'grounded';
-      if (!plan.apiEligible || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish();
+      const { offered } = plan;
+      if (!(plan.apiEligible || offered) || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish();
       // Grounded mode prefers the faster mini model when its output limit leaves room for prose.
       const modelId = grounded ? (config.models[current.miniModel].maxOutputTokens >= groundedOutputTokens ? current.miniModel : current.mainModel) : current.autoRouting && plan.plannedMode === modes.MAIN_AI ? current.mainModel : current.miniModel;
-      const matched = plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
-      const records = [...new Set(matched)];
+      const matched = offered ? [] : plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
+      const records = offered ? [...offered.records] : [...new Set(matched)];
       const masked = grounded ? maskQuestion(question) : undefined;
       // Send approved FAQ content only. Grounded mode adds the masked question; a context ID is never sent.
-      const input = JSON.stringify(grounded ? {
-        question: masked, faqs: records.map(({ id, question, answer, year }) => ({ id, question, answer, year })),
+      const makeInput = () => JSON.stringify(grounded ? {
+        question: masked, faqs: records.map(({ id, question, answer, year }) => ({ id, question, answer: neutral(answer), year })),
       } : {
         answers: matched.map(({ question, answer, year }) => ({ question, answer, year })),
         related: plan.evidence.filter(record => !matched.includes(record)).map(record => record.question),
       });
       const keyVersion = JSON.stringify([plan.revision, plan.date, current]);
       if (version !== keyVersion) { cache.clear(); version = keyVersion; }
-      const cacheKey = modelId + ':' + plan.evidence.map(record => record.id).join(',') +
+      const cacheKey = modelId + ':' + (offered ? 'offered:' : '') + (offered ? records : plan.evidence).map(record => record.id).join(',') +
         (grounded ? ':' + createHmac('sha256', questionKey).update(masked).digest('hex') : '');
       let selected = cache.get(cacheKey);
       const remember = () => {
@@ -132,7 +133,8 @@ export function createHybridAI(store, local, {
       };
       if (!selected) {
         let chosen = modelId, rejected;
-        const outputFormat = grounded ? groundedFormat(records.map(record => record.id)) : structuredClone(format);
+        const makeFormat = () => grounded ? groundedFormat(records.map(record => record.id)) : structuredClone(format);
+        let outputFormat = makeFormat();
         if (!grounded) {
           Object.assign(outputFormat.schema.properties.order, { minItems: matched.length, maxItems: matched.length });
           Object.assign(outputFormat.schema.properties.order.items, { minimum: 0, maximum: matched.length - 1 });
@@ -141,12 +143,21 @@ export function createHybridAI(store, local, {
           if (store.revision() !== plan.revision || date() !== plan.date ||
               JSON.stringify(settings()) !== JSON.stringify(current)) break;
           const model = config.models[chosen];
-          const payload = {
-            model: chosen, input, instructions: grounded ? groundedInstruction : instruction, text: { format: outputFormat },
+          const makePayload = () => ({
+            model: chosen, input: makeInput(), text: { format: outputFormat },
+            instructions: !grounded ? instruction : offered ? candidateInstruction : groundedInstruction,
             reasoning: { effort: model.effort }, max_output_tokens: model.maxOutputTokens,
             store: false, tools: [], tool_choice: 'none', truncation: 'disabled', service_tier: 'default',
-          };
-          const upperInput = Buffer.byteLength(JSON.stringify(payload), 'utf8') + 256;
+          });
+          const sizeOf = value => Buffer.byteLength(JSON.stringify(value), 'utf8') + 256;
+          let payload = makePayload();
+          // Drop the weakest candidates until the request fits the input limit.
+          while (offered && sizeOf(payload) > config.maxInputTokens && records.length > offered.required.length + 1) {
+            records.pop();
+            outputFormat = makeFormat();
+            payload = makePayload();
+          }
+          const upperInput = sizeOf(payload);
           if (upperInput > config.maxInputTokens) break;
           const day = date();
           const minute = Math.floor(clock() / 60_000);
@@ -173,7 +184,7 @@ export function createHybridAI(store, local, {
                 
                 : { rate_limit: 'provider-rate-limited', timeout: 'timeout', request: 'request-rejected' }[rejected] ?? 'unavailable';
             // A timed-out call may still be billed, so a retry can cost twice.
-            if (attempt === 0 && retryable(error)) { await wait(); continue; }
+            if (attempt === 0 && retryable(error)) { await wait(error?.status >= 500 ? 1500 : 200); continue; }
             break;
           }
           const { input_tokens: usedIn, output_tokens: usedOut } = response?.usage ?? {};
@@ -185,11 +196,12 @@ export function createHybridAI(store, local, {
           if (usedIn > upperInput || usedOut > model.maxOutputTokens) { connection = 'response-token-limit'; break; }
           if (response.status !== 'completed') { connection = 'response-incomplete'; break; }
           if (grounded) {
-            const checked = checkGrounded(response.output_text, records);
+            const checked = checkGrounded(response.output_text, records, offered?.required);
             rejected = checked.reason;
             if (rejected) { connection = rejected === 'schema' ? 'response-schema-invalid' : 'response-rejected'; break; }
             connection = 'ready';
             store.countAi(checked.insufficient ? 'GROUNDED_INSUFFICIENT' : 'GROUNDED_ACCEPTED');
+            if (offered) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
             selected = { output: checked, mode: model.mode };
             remember();
             break;
@@ -213,6 +225,18 @@ export function createHybridAI(store, local, {
       }
       if (store.revision() !== plan.revision || date() !== plan.date) return finish(undefined, undefined, local.plan(question, previousId));
       if (!selected || JSON.stringify(settings()) !== JSON.stringify(current)) return finish();
+      if (offered) {
+        if (selected.output.insufficient) return finish();
+        const { ids } = selected.output;
+        const used = offered.records.filter(record => ids.includes(record.id));
+        const missing = offered.groups.filter(group => !group.some(id => ids.includes(id)));
+        const message = selected.output.answer +
+          (missing.length ? '\n\nSualın bir hissəsi üzrə təsdiqlənmiş məlumat tapa bilmədim.' : '');
+        // The closest match of a single question, or the last part of several, becomes the topic for a follow-up.
+        const reply = { ...groundedReply(message, used), ...(plan.answers.length === 1 ? { id: used[0].id } : {}) };
+        return finish(selected.mode, [reply], { ...plan, related: [],
+          answers: [...used.map(({ id }) => ({ kind: 'answer', id })), ...missing.map(() => ({ kind: 'unavailable' }))] });
+      }
       if (grounded) {
         if (selected.output.insufficient) return finish(selected.mode, undefined, { ...plan, answers: [local.unavailable()], related: [] });
         return finish(selected.mode, [groundedReply(selected.output.answer, plan.answers)]);

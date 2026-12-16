@@ -1,13 +1,13 @@
 # PROJECT_STATE
 
-Son yenilənmə: 16.12.2026, Mərhələ 16.4 (tamamlanıb)
+Son yenilənmə: 16.12.2026, Mərhələ 16.5 (tamamlanıb)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
 | Versiya | MVP-0.1.0 (hazırlıqda). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 203 keçdi, 0 uğursuz, 0 buraxıldı (16.4-dən əvvəl 198) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
+| Tam test | 211 keçdi, 0 uğursuz, 0 buraxıldı (16.5-dən əvvəl 203) | Test: `npm test`, 16.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 223 `published`, 18 `needs_review`, 4 `archived` | Baza surətinə sorğu, 16.12.2026 |
 | Etibarlılıq | 205 `verified`, 22 `partially_verified`, 18 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -29,7 +29,8 @@ Son yenilənmə: 16.12.2026, Mərhələ 16.4 (tamamlanıb)
 | MVP-1: məzmun rejimi və Akademiya üçün Excel | Tamamlanıb; standart rejim `demo` qalır. MVP-də 137 qeyd görünür | Test: `mvp1.test.mjs` (7 test); `export-review.mjs` |
 | Grounded real sınağı | `gemini-3.8-flash` 21 s-də cavab verdi (limit 20 s), ona görə Gemini-də grounded mini modelə keçirildi. 8 sualla real sınaq uğurlu olub (8/8) | 3 real diaqnostika sorğusu; istifadəçinin sınağı |
 | 16.3: şərtlərin saxlanması, salamlama, MVP mətnləri, test təmizliyi | Tamamlanıb; şərt qaydası real AI ilə yoxlanmalıdır | Test: `phase16_3.test.mjs` (6 test, saxta provayder) |
-| 16.4: davam sualları, 2 x 10 s timeout, cavab müddəti statistikası, şərt sözü yoxlaması | Tamamlanıb; real AI ilə yoxlanmalıdır | Test: `phase16_4.test.mjs` (5 test, saxta provayder) |
+| 16.4: davam sualları, 2 x 10 s timeout, cavab müddəti statistikası, şərt sözü yoxlaması | Tamamlanıb. 40 sualla real sınaqda istifadəçi 14 ✅, 2 ⚠️, 24 ❌ nəticə görürdü: lokal axtarış çox sərt idi | Test: `phase16_4.test.mjs` (5 test); `exports/ai-sinaq-16-4.md` |
+| 16.5: AI üçün namizəd FAQ-lar, sinonimlər, Bəli/Xeyr, tədris ili və 503 düzəlişi | Tamamlanıb. Eyni 40 sualın real təkrarı: 35 ✅, 5 ⚠️, 0 ❌. Yeni suallarla hələ sınanmayıb | Test: `phase16_5.test.mjs` (8 test); `exports/ai-sinaq-16-5.md` |
 | 17: server, domen, 24/7 | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -48,6 +49,8 @@ Son yenilənmə: 16.12.2026, Mərhələ 16.4 (tamamlanıb)
 | FAQ | Sual | Niyə |
 |---|---|---|
 | FAQ-131 | Akademiya FAQ-131-i təsdiqləsin: qiyabi qəbul yalnız polis əməkdaşları üçündürmü? | Qeyd 2026/2027 elanına əsaslanır və "Bəs qiyabi?" qəbul sualının cavabıdır. FAQ-102 yalnız müddəti deyir, kimin müraciət edə biləcəyini yazmır |
+
+Admin paneldə düzəldilməli (istifadəçi edir): FAQ-136 və FAQ-145-in alternativ sualları FAQ-190 və FAQ-075 ilə təkrarlanır və "ziddiyyət" cavabı yaradır.
 
 ## Qeydlər
 

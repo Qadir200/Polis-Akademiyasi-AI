@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createLocalProvider } from '../src/answer-provider.mjs';
+import { createLocalProvider, neutral, normalize } from '../src/answer-provider.mjs';
 import { openFaqRepository, publicationState } from '../src/faq-repository.mjs';
 
 const data = openFaqRepository();
@@ -17,7 +17,8 @@ function check(label, question, expected, id, previousId) {
     assert.equal(result.kind, expected);
     if (id) {
       assert.equal(result.id, id);
-      assert.equal(result.message, byId.get(id).answer);
+      const { answer, question: main } = byId.get(id);
+      assert.equal(result.message, normalize(question) === normalize(main) ? answer : neutral(answer));
       assert.equal(result.source.url, byId.get(id).source_url);
       assert.equal(result.source.checked, byId.get(id).last_verified);
     } else {

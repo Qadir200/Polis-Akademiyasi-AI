@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { openFaqStore } from '../src/faq-store.mjs';
+import { neutral } from '../src/answer-provider.mjs';
 import { createGeminiProvider } from '../src/gemini-provider.mjs';
 import { checkGrounded, groundedInstruction, maskQuestion } from '../src/grounded-answer.mjs';
 import { createHybridAI } from '../src/hybrid-ai.mjs';
@@ -42,14 +43,14 @@ async function rejects(t, output, reason, question = founded) {
   assert.equal(ai.admin().usage.modes['GROUNDED_REJECTED_' + reason], 1);
 }
 
-test('Grounded: Gemini mini modeli işlədir, prompt bəli/xeyr qaydasını ehtiva edir', async t => {
+test('Grounded: Gemini mini modeli işlədir, cavab bəli/xeyr ilə başlamır', async t => {
   const { ai, calls } = setup(t, { gemini: true, respond: () => reply('Bəli, Polis Akademiyası 1921-ci ildə təsis olunub.') });
   const result = await ai.answer(founded);
   assert.equal(calls[0].model, 'gemini-3.5-flash-lite');
   assert.equal(calls[0].max_output_tokens, 400);
   assert.equal(result.mode, 'MINI_AI');
-  assert.match(result.message, /^Bəli, /u);
-  assert.match(calls[0].instructions, /"Bəli, \.\.\." və ya "Xeyr, \.\.\." ilə başla/u);
+  assert.equal(result.message, 'Polis Akademiyası 1921-ci ildə təsis olunub.');
+  assert.match(calls[0].instructions, /Cavabda "bəli" və ya "xeyr" yazma/u);
 });
 
 test('Grounded: düzgün cavab mənbə ilə göstərilir, OpenAI-də əsas model işlədilir', async t => {
@@ -97,7 +98,7 @@ test('Validator: bazadakı hər FAQ cavabı olduğu kimi qəbul olunur', t => {
   t.after(() => store.close());
   for (const { id, question, answer, academic_year: year } of store.snapshot().faqs) {
     const result = checkGrounded(JSON.stringify({ answer, faq_ids: [id], insufficient: false }), [{ id, question, answer, year }]);
-    assert.equal(result.answer, answer.trim(), id);
+    assert.equal(result.answer, neutral(answer.trim()), id);
   }
 });
 
