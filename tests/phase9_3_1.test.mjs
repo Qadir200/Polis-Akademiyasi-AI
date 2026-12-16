@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
-import { readFileSync, unlinkSync } from 'node:fs';
+import { readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { createServer, request as upstreamRequest } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
@@ -67,7 +67,11 @@ test('Lokal proxy health və imzalı webhook-u ötürür, daxili yolları bağla
   t.after(async () => {
     if (proxy) await new Promise(resolve => proxy.close(resolve));
     if (child) { child.kill(); await childExit; }
-    for (const name of files) unlinkSync(localDbFile(name));
+    for (const name of files) {
+      unlinkSync(localDbFile(name));
+      // A killed server leaves the side files of its own database.
+      for (const suffix of ['-shm', '-wal']) rmSync(localDbFile(name + suffix), { force: true });
+    }
   });
   const db = restoreFaqBackup(backup);
   files.push(db);

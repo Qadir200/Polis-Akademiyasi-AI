@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { unlinkSync } from 'node:fs';
+import { rmSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { openFaqStore } from '../src/faq-store.mjs';
@@ -377,7 +377,11 @@ test('Davamlı növbə mesajı proseslər arasında qoruyur və yalnız bir dəf
   const files = [backup];
   t.after(async () => {
     await Promise.all(cleanup.map(stop => stop()));
-    for (const name of files) unlinkSync(localDbFile(name));
+    for (const name of files) {
+      unlinkSync(localDbFile(name));
+      // A killed server leaves the side files of its own database.
+      for (const suffix of ['-shm', '-wal']) rmSync(localDbFile(name + suffix), { force: true });
+    }
   });
   const db = restoreFaqBackup(backup);
   files.push(db);

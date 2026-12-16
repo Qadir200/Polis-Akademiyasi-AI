@@ -71,7 +71,7 @@ export function createAdminApi(store, ai, whatsapp, { mvp = false } = {}) {
       return fail(403, 'Sorğunun mənşəyinə icazə verilmir.');
     }
     if (req.method === 'GET' && path === '/api/admin/state') {
-      return send(200, { ...state(store, username), ai: ai?.admin(), whatsapp: whatsapp?.admin() });
+      return send(200, { ...state(store, username, mvp), mvp, ai: ai?.admin(), whatsapp: whatsapp?.admin() });
     }
     if (req.method === 'GET' && path === '/api/admin/export.xlsx') {
       try {

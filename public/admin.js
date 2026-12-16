@@ -152,7 +152,7 @@ function faqList(mode) {
   const query = el('input', null, el('label', 'Sual, açar söz və ya ID', filters));
   query.type = 'search';
   const category = select(el('label', 'Kateqoriya', filters), { '': 'Hamısı', ...data.categories });
-  const status = select(el('label', 'Status', filters), { '': 'Hamısı', ...labels, active: 'Demo üçün aktiv' });
+  const status = select(el('label', 'Status', filters), { '': 'Hamısı', ...labels, active: data.mvp ? 'Hazırda görünən' : 'Demo üçün aktiv' });
   status.value = mode === 'pending' ? 'needs_review' : mode === 'archived' ? 'archived' : '';
   status.disabled = mode !== 'faq';
   const list = el('div', null, root, 'faq-results');
@@ -354,7 +354,9 @@ function aiSettings() {
 function whatsappSettings() {
   const wa = data.whatsapp;
   if (!wa) return;
-  el('p', 'Demo qeydi: lokal imitasiya real WhatsApp bağlantısı deyil; dəyişə bilən qəbul məlumatları rəsmi təsdiqədək məhdud göstərilir.', root, 'card muted');
+  const { mvp } = data;
+  el('p', mvp ? 'Qeyd: simulyator real WhatsApp bağlantısı deyil, mesajlar göndərilmir. Təsdiqlənməmiş və köhnəlmiş məlumat əvəzinə rəsmi mənbə göstərilir.'
+    : 'Demo qeydi: lokal imitasiya real WhatsApp bağlantısı deyil; dəyişə bilən qəbul məlumatları rəsmi təsdiqədək məhdud göstərilir.', root, 'card muted');
   const status = {
     disabled: 'Deaktiv', 'backend-disabled': 'Backend-də deaktivdir',
     'configuration-required': 'Webhook parametrləri çatışmır',
@@ -366,7 +368,7 @@ function whatsappSettings() {
     disconnected: 'Meta bağlantısı əlçatan deyil', unavailable: 'Son sorğu uğursuz olub',
   };
   const connectionState = {
-    connected: 'Connected', disconnected: 'Disconnected', 'demo-mode': 'Demo Mode',
+    connected: 'Connected', disconnected: 'Disconnected', 'demo-mode': mvp ? 'Lokal sınaq' : 'Demo Mode',
     'configuration-error': 'Configuration Error',
   };
   const form = el('form', null, root, 'card fields');
@@ -385,7 +387,7 @@ function whatsappSettings() {
   const enabled = el('input', null, el('label', 'WhatsApp aktivdir', form));
   enabled.type = 'checkbox';
   enabled.checked = wa.enabled;
-  const mode = select(el('label', 'Bağlantı rejimi', form), { demo: 'Lokal demo', real: 'Real Meta Cloud API' });
+  const mode = select(el('label', 'Bağlantı rejimi', form), { demo: mvp ? 'Lokal sınaq' : 'Lokal demo', real: 'Real Meta Cloud API' });
   mode.value = wa.mode;
   const actions = el('div', null, form, 'wide actions');
   el('button', 'Parametrləri saxla', actions, 'primary');
@@ -414,7 +416,7 @@ function whatsappSettings() {
     ['Nəticəsi naməlum göndərişlər', queue.uncertain],
     ['Orta cavab müddəti · son 8 gün', queue.meanMs == null ? '—' : queue.meanMs + ' ms'],
     ['Qəbul edilən unikal mesajlar', count.received ?? 0],
-    [wa.mode === 'demo' ? 'Cavablandırılan demo mesajları' : 'API-nin qəbul etdiyi cavablar', count.accepted ?? 0],
+    [wa.mode === 'demo' ? (mvp ? 'Cavablandırılan sınaq mesajları' : 'Cavablandırılan demo mesajları') : 'API-nin qəbul etdiyi cavablar', count.accepted ?? 0],
     ['FAQ ilə cavablandırılan mesajlar', count.faqAnswered ?? 0],
     ['Mənbəyə yönləndirmə və qoruyucu cavablar', count.fallback ?? 0],
     ['Göndərildiyi bildirilib', count.sent ?? 0], ['Çatdırıldığı bildirilib', count.delivered ?? 0],
@@ -438,12 +440,13 @@ function whatsappSettings() {
   }
   const showcase = el('section', null, root, 'wa-showcase');
   const intro = el('aside', null, showcase, 'wa-demo-intro');
-  el('span', 'WHATSAPP-FIRST DEMO · V1.0', intro, 'wa-eyebrow');
+  el('span', mvp ? 'WHATSAPP SİMULYATORU · MVP' : 'WHATSAPP-FIRST DEMO · V1.0', intro, 'wa-eyebrow');
   el('h2', 'Polis Akademiyası məlumat köməkçisi', intro);
   el('p', 'Real WhatsApp təcrübəsinə yaxın lokal təqdimat. Mesajlar Meta-ya göndərilmir və yalnız sintetik mətnlə sınaqdan keçirilməlidir.', intro, 'muted');
   const capabilities = el('div', null, intro, 'wa-capabilities');
   for (const [icon, title, body] of [
-    ['✓', 'Demo-safe məzmun', 'Dəyişə bilən qəbul məlumatları avtomatik məhdudlaşdırılır.'],
+    mvp ? ['✓', 'Yoxlanılan məzmun', 'Təsdiqlənməmiş və köhnəlmiş məlumat əvəzinə rəsmi mənbə göstərilir.']
+      : ['✓', 'Demo-safe məzmun', 'Dəyişə bilən qəbul məlumatları avtomatik məhdudlaşdırılır.'],
     ['⌁', 'Mənbəli cavab', 'Uyğun FAQ və rəsmi mənbə eyni cavabda göstərilir.'],
     ['◈', 'Məxfilik', 'Şəxsi və xidməti məlumat sorğuları qoruyucu cavaba keçir.'],
   ]) {
@@ -466,7 +469,7 @@ function whatsappSettings() {
   phoneTheme.className = 'wa-theme-toggle';
   phoneTheme.setAttribute('aria-pressed', 'false');
   const phone = el('div', null, phoneWrap, 'wa-phone');
-  phone.setAttribute('aria-label', 'WhatsApp demo telefon görünüşü');
+  phone.setAttribute('aria-label', mvp ? 'WhatsApp simulyatorunun telefon görünüşü' : 'WhatsApp demo telefon görünüşü');
   const notch = el('div', null, phone, 'wa-notch');
   notch.setAttribute('aria-hidden', 'true');
   const phoneBar = el('div', null, phone, 'wa-phone-bar');
@@ -474,7 +477,7 @@ function whatsappSettings() {
   el('span', 'PA', phoneBar, 'wa-avatar');
   const profile = el('div', null, phoneBar, 'wa-profile');
   el('strong', 'Polis Akademiyası', profile);
-  el('small', 'məlumat köməkçisi · demo', profile);
+  el('small', mvp ? 'məlumat köməkçisi' : 'məlumat köməkçisi · demo', profile);
   const phoneActions = el('div', '⌕  ⋮', phoneBar, 'wa-phone-actions');
   phoneActions.setAttribute('aria-hidden', 'true');
   const chat = el('div', null, phone, 'wa-chat');
@@ -482,7 +485,8 @@ function whatsappSettings() {
   chat.setAttribute('aria-live', 'polite');
   const dayLabel = el('span', 'BU GÜN', chat, 'wa-day-label');
   dayLabel.setAttribute('aria-hidden', 'true');
-  const encryption = el('p', '🔒 Bu lokal demo söhbətidir. Real WhatsApp bağlantısı aktiv deyil.', chat, 'wa-encryption');
+  const encryption = el('p', mvp ? '🔒 Bu lokal sınaq söhbətidir. Real WhatsApp bağlantısı aktiv deyil.'
+    : '🔒 Bu lokal demo söhbətidir. Real WhatsApp bağlantısı aktiv deyil.', chat, 'wa-encryption');
   const now = () => new Intl.DateTimeFormat('az-AZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baku' }).format(new Date());
   function bubble(text, outgoing = false, label = '') {
     const row = el('div', null, chat, outgoing ? 'wa-message-row wa-outgoing' : 'wa-message-row');
@@ -535,11 +539,11 @@ function whatsappSettings() {
     try {
       const reply = await api('whatsapp-simulate', { text: value });
       typing.hidden = true;
-      bubble(reply.text, false, reply.mockMode === 'LOCAL_FAQ' ? 'Rəsmi FAQ bazası' : reply.mockMode === 'GROUNDED_AI' ? 'AI cavabı' : 'Demo cavabı');
+      bubble(reply.text, false, reply.mockMode === 'LOCAL_FAQ' ? 'Rəsmi FAQ bazası' : reply.mockMode === 'GROUNDED_AI' ? 'AI cavabı' : mvp ? 'Sınaq cavabı' : 'Demo cavabı');
       showTotals((await api('state')).whatsapp.simulation);
     } catch (error) {
       typing.hidden = true;
-      bubble('Demo cavabı hazırda göstərilə bilmir. Yenidən cəhd edin.');
+      bubble((mvp ? 'Cavab' : 'Demo cavabı') + ' hazırda göstərilə bilmir. Yenidən cəhd edin.');
       throw error;
     }
   }

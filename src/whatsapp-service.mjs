@@ -65,7 +65,6 @@ function inputMessage(message) {
 
 function createMockEngine(local, record) {
   return {
-    demo: true,
     topics: local.topics,
     answer(question, previousId) {
       const plan = local.plan(question, previousId);
@@ -109,7 +108,7 @@ function queueCipher({ secret, businessId, phoneId }) {
 }
 
 export function createWhatsappService(store, { provider, local, env = process.env, clock = Date.now,
-  demoTransport = createWhatsappDemoTransport(), realTransport, retryDelay = 400, startWorker = true,
+  demoTransport = createWhatsappDemoTransport(), realTransport, retryDelay = 400, startWorker = true, mvp = false,
 } = {}) {
   const config = configFrom(env);
   const cloud = realTransport ?? createWhatsappTransport(config);
@@ -133,6 +132,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
   const contexts = new Map();
   const senderWindows = new Map();
   const simulationWindows = new Map();
+  const simulationContexts = new Map();
   let stopping = !startWorker;
   let worker, lastPruned = -Infinity, windowStart = -Infinity, requests = 0;
   let connection = 'unchecked', metaVerified = false, checkAt = -Infinity, checking = false, rejected = 0;
@@ -166,9 +166,9 @@ export function createWhatsappService(store, { provider, local, env = process.en
     if (!wamid(value?.id) || !knownStatuses.includes(value.status)) return;
     queue.status(mode, digest('event', value.id), value.status, now);
   }
-  async function compose({ engine, previous, text, choice }) {
+  async function compose({ engine, previous, text, choice, demo }) {
     const topics = engine.topics();
-    const demoNotice = engine.demo
+    const demoNotice = demo && !mvp
       ? 'Demo rejimi: dəyişə bilən qəbul məlumatları rəsmi təsdiqədək məhdud göstərilir.' : '';
     const greeting = 'Salam! Bu, Polis Akademiyasının məlumat köməkçisidir.' +
       (demoNotice ? '\n' + demoNotice : '');
@@ -200,7 +200,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
       outgoing = 'Zəhmət olmasa, sualınızı 500 simvoladək mətnlə yazın. Şəxsi məlumat və sənəd göndərməyin.';
     } else if (/^(?:salam|salamlar|menu|movzular|start|basla)$/u.test(normalize(text))) {
       outgoing = (previous ? '' : greeting + '\n\n') + 'Mövzu nömrəsini seçin və ya sualınızı yazın.\n' + topicMenu(topics);
-      interactive = menu(lang, 'home', topics, greeting + '\n\n' +
+      interactive = menu(lang, 'home', topics, (previous ? '' : greeting + '\n\n') +
         'Mövzu seçin və ya sualınızı yazın. Şəxsi məlumat və sənəd göndərməyin.');
       nextId = undefined;
     } else {
@@ -242,7 +242,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
     let reply = data.reply;
     if (!reply) {
       try {
-        try { reply = await compose({ engine: mode === 'real' ? provider : demoEngine, previous, text, choice }); }
+        try { reply = await compose({ engine: mode === 'real' ? provider : demoEngine, previous, text, choice, demo: mode === 'demo' }); }
         catch (error) {
           if (mode !== 'real') throw error;
           reply = await compose({ engine: demoEngine, previous, text, choice });
@@ -337,12 +337,16 @@ export function createWhatsappService(store, { provider, local, env = process.en
       if (recent?.until > now && recent.count >= 6) return { status: 429, error: 'Sınaq limiti dolub. Bir dəqiqə sonra təkrar edin.' };
       if (recent?.until > now) recent.count += 1;
       else ephemeral(simulationWindows, operator, { count: 1, until: now + 60_000 });
+      const prior = simulationContexts.get(operator);
+      const previous = prior?.expires > now ? prior : undefined;
       let reply;
-      try { reply = await compose({ engine: simulationEngine, text: input.text.trim() }); }
+      try { reply = await compose({ engine: simulationEngine, previous, text: input.text.trim(), demo: true }); }
       catch {
         store.whatsappSimulation('failed');
         return { status: 503, error: 'Lokal simulyasiya cavab vermədi.' };
       }
+      // Like a real chat: the topic ID and language are remembered for 15 minutes, never the text.
+      ephemeral(simulationContexts, operator, { id: reply.nextId, lang: reply.lang, expires: clock() + 15 * 60_000 });
       store.whatsappSimulation(reply.outcome);
       return { status: 200, text: reply.text, mockMode: reply.mockMode, outcome: reply.outcome,
         ...(reply.interactive ? { interactive: reply.interactive } : {}) };

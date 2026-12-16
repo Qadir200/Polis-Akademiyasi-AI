@@ -24,7 +24,7 @@ const mvp = content === 'mvp';
 const store = openFaqStore({ memory: process.env.POLIS_FAQ_STORE === 'memory' });
 const local = createRagService(store, { demoSafe: content === 'demo', mvp });
 const provider = createHybridAI(store, local);
-const whatsapp = createWhatsappService(store, { local, provider });
+const whatsapp = createWhatsappService(store, { local, provider, mvp });
 const adminApi = createAdminApi(store, provider, whatsapp, { mvp });
 let authority;
 let origin;
@@ -36,6 +36,17 @@ const assets = new Map([
   ['admin.js', 'text/javascript'],
   ['admin.css', 'text/css'],
 ].map(([file, type]) => ['/' + file, [readFileSync(new URL('../public/' + file, import.meta.url)), type]]));
+if (mvp) {
+  // Same page and design; only the demo wording differs.
+  const page = assets.get('/index.html');
+  page[0] = Buffer.from([
+    ['Polis Akademiyası · Lokal demo', 'Polis Akademiyası · Məlumat köməkçisi'],
+    ['Brauzer demosu · WhatsApp-a bağlı deyil · dəyişə bilən qəbul məlumatları məhduddur',
+      'Brauzer çatı · WhatsApp-a bağlı deyil · cavablar FAQ bazasına əsaslanır'],
+    ['Demo məlumat xarakterlidir. Dəyişə bilən qəbul məlumatları rəsmi təsdiqədək göstərilmir.',
+      'Cavablar məlumat xarakterlidir. Dəqiq məlumat üçün rəsmi mənbəyə baxın.'],
+  ].reduce((html, [from, to]) => html.replace(from, to), page[0].toString('utf8')));
+}
 assets.set('/', assets.get('/index.html'));
 assets.set('/admin', assets.get('/admin.html'));
 assets.set('/admin/', assets.get('/admin.html'));

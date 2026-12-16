@@ -44,13 +44,14 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | 15.1–15.2 Real WhatsApp technical prep + integration ("Real WhatsApp Phase 2") | Done according to the user's handover (40/40 target, 157/157 full); report missing | Post-freeze code: `WHATSAPP_PUBLIC_HOST`, `appsecret_proof`, verified connection states |
 | 15.3 Real WhatsApp Acceptance (live Meta connection) | **Not done.** A prompt was given to Codex; no report, code or test mentions 15.3 | Blocked on external items: Meta account, number verification (earlier SMS code never arrived), public HTTPS callback, webhook verify, `messages` subscription, consented test number |
 | Phase 16: OpenAI | Mock-tested only; report missing | `tests/phase16.test.mjs`. No evidence of a live API test |
-| 16.2: grounded answer mode | Done, off by default; mock-tested only | `tests/phase16_2.test.mjs` |
+| 16.2: grounded answer mode | Done, off by default in code; the user reported a live trial of 8/8 questions | `tests/phase16_2.test.mjs` |
+| 16.3: answer conditions, greeting, MVP wording, test cleanup | Done; the conditions rule still needs a live check | `tests/phase16_3.test.mjs` |
 | MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
 | MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
 | 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
 
-- Full suite: 192/192 on 2026-12-16, after moving grounded mode to the Gemini mini model. Older reports say 143, 155 or 157.
+- Full suite: 198/198 on 2026-12-16, after phase 16.3. Older reports say 143, 155 or 157.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
 - Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
 - Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
@@ -161,6 +162,8 @@ An LLM call needs all of: every part of the question answered locally, AI enable
 
 - The webhook verifies the HMAC signature and the business/phone IDs, then queues AES-256-GCM-encrypted messages in SQLite. The key is derived from the app secret plus both IDs, so changing any of them makes queued messages unreadable.
 - An ambiguous send is marked `uncertain` and **never resent**, to avoid duplicates. Only a 429 is retried, once.
+- The greeting appears only in the first message of a conversation, which ends after 15 idle minutes. The admin simulator keeps the same kind of context per operator (topic ID and language, never the text).
+- With `POLIS_CONTENT_MODE=mvp` no user-visible text may say "Demo". `admin.js` picks the wording from `data.mvp`; `server.mjs` replaces phrases in `index.html`, so update both when that page's text changes.
 - `demo` mode uses a fake transport and never calls an LLM. The admin simulator is local too, but it does call the LLM (paid) when AI is enabled and `answerMode` is `grounded`. `real` mode also needs `WHATSAPP_REAL_AUTHORIZED=1`, an access token and a public host.
 - The FAQ is Azerbaijani only. English and Russian get translated menus and a few aliased questions, not translated answers.
 
@@ -177,7 +180,7 @@ An LLM call needs all of: every part of the question answered locally, AI enable
 
 - Tests make no real API calls: pass fakes through the options of `createHybridAI`, `createWhatsappService` and the provider/transport factories (`env`, `provider`, `clock`, `date`, `fetchImpl`).
 - Use `openFaqStore({ memory: true })`. `backup()` and restore still write real files to the data directory, which is the project root unless `POLIS_DATA_DIR` is set.
-- Test runs leave `faq-restored-*.sqlite-shm`/`-wal` files in the project root. Without a matching `.sqlite` file they are leftovers. Never delete the `-wal`/`-shm` files of `faq-local.sqlite`.
+- Tests must remove the files they create, including the `-shm`/`-wal` files of a database whose server was killed. A `faq-restored-*.sqlite-shm`/`-wal` file without a matching `.sqlite` is a leftover from older runs; ask before deleting it. Never delete the `-wal`/`-shm` files of `faq-local.sqlite`.
 
 ## Deployment
 
