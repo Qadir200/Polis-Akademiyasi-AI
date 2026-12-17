@@ -41,12 +41,13 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     const fragments = local.blocked(question) || local.isExact(question) ? [question] : splitQuestions(question);
     const parts = fragments.length >= 2 && fragments.length <= 4 ? fragments : [question];
     let context = previousId;
-    const groups = [];
+    const groups = [], suggestions = [];
     const answers = parts.map(part => {
       const result = local.answer(part, context);
       if (candidates && result.kind !== 'answer') {
         groups.push(result.kind === 'unavailable' ? local.candidates(part, context, config.evidenceLimit) : undefined);
       }
+      suggestions.push(result.kind === 'unavailable' ? local.suggestions(part, context) : []);
       context = result.id ?? result.topicId ?? context;
       return result;
     });
@@ -82,7 +83,7 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     const complex = parts.length > 1 || question.trim().split(/\s+/u).length >= 22;
     const plannedMode = !hasEvidence || (parts.length === 1 && local.isExact(question))
       ? modes.LOCAL_FAQ : complex ? modes.MAIN_AI : modes.MINI_AI;
-    return { answers, related, evidence, plannedMode, revision: snapshot.revision, date: date(), ...(offered ? { offered } : {}),
+    return { answers, suggestions, related, evidence, plannedMode, revision: snapshot.revision, date: date(), ...(offered ? { offered } : {}),
       apiEligible: hasEvidence && !parts.every(part => local.isExact(part)) };
   }
   function finish({ answers, related, plannedMode }, mode = modes.LOCAL_FAQ, presentation = answers, record = true) {
@@ -97,12 +98,20 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     const last = answers.filter(result => result.id ?? result.topicId).at(-1);
     return { kind: 'multiple', answers: presentation, id: last?.id ?? last?.topicId, ...routing };
   }
+  // Replies for a plan that the AI did not answer: name close questions instead of only reporting that nothing was found.
+  const suggest = ({ answers, suggestions }) => answers.map((item, i) => suggestions[i].length ? { ...item,
+    message: 'Dəqiq cavab seçə bilmədim. Bunlardan birini nəzərdə tutursunuzsa, həmin sualı yazın:\n' +
+      suggestions[i].map(question => '• ' + question).join('\n') } : item);
   return {
     topics: () => current().topics(),
     plan,
+    suggest,
     finish,
     unavailable: () => current().unavailable(),
-    answer: (question, previousId) => finish(plan(question, previousId)),
+    answer(question, previousId) {
+      const result = plan(question, previousId);
+      return finish(result, undefined, suggest(result));
+    },
     metrics: () => structuredClone(counts),
   };
 }

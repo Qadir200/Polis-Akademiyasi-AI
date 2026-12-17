@@ -68,7 +68,7 @@ function createMockEngine(local, record) {
     topics: local.topics,
     answer(question, previousId) {
       const plan = local.plan(question, previousId);
-      const result = local.finish(plan, 'LOCAL_FAQ', plan.answers, record);
+      const result = local.finish(plan, 'LOCAL_FAQ', local.suggest(plan), record);
       return { ...result, mockMode: plan.apiEligible ? plan.plannedMode : 'LOCAL_FAQ' };
     },
   };

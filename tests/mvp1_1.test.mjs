@@ -6,7 +6,8 @@ import { createHybridAI } from '../src/hybrid-ai.mjs';
 import { createRagService } from '../src/rag-service.mjs';
 
 const date = () => '2026-12-16';
-const missed = 'Anonim müraciət yazsam, cavab verəcəklər?';
+// The AI gets candidates for this question, but none is close enough to suggest to a person.
+const missed = 'Geyim verirlər?';
 const simple = 'Tehsil nece ildi?';
 const server = () => { throw Object.assign(new Error('x'), { status: 503 }); };
 const works = faqs => ({ answer: faqs[0].answer, faq_ids: [faqs[0].id], insufficient: false });

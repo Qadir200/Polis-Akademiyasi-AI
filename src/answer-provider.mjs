@@ -34,7 +34,7 @@ export function blockedEvidence({ question, answer }) {
     .replace(/\+?\(?\d(?:[\s().+-]*\d){6,}/gu, value => officialPhone(value) ? ' ' : value);
   return Boolean(blockedInput(question) || blockedInput(text));
 }
-const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa xahis edirem bildirin bildirmeyinizi deyin yazin'.split(' '));
+const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa xahis edirem bildirin bildirmeyinizi deyin yazin barede danis danisin deye bilersen bilersiniz bilirsen bilirsiniz ver'.split(' '));
 // Words that carry no topic. They are dropped only when looking for candidates, never for a certain local match.
 const generic = /^(?:edim|edirem|ede|bil[ea]r\w*|lazim\w*|mumkun\w*)$/u;
 const stem = word => word.replace(/^(.{4,}?)(?:lar|ler)(?:i|in|de|da|den|dan)?$/u, '$1')
@@ -54,6 +54,8 @@ export function neutral(text) {
 
 // Below minScore, or far behind the best match, a record is not offered to the AI as a candidate.
 const minScore = 0.3, maxGap = 0.2;
+// A suggested question is shown to people, so it has to be closer than a candidate for the AI.
+const suggestScore = 0.45, suggestLimit = 3;
 
 function near(a, b) {
   if (a === b) return 1;
@@ -218,19 +220,19 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       '\n• Məktub və ya şikayət üçün yazın: “' + written.question + '”' };
   };
 
-  return {
+  const self = {
     blocked: question => blockedKind(question, normalize(question)),
     unavailable,
     isExact: question => exactIndex.has(normalize(question)),
     publicRecord,
     // Visible records near a question the local search could not settle; undefined when it was settled or refused.
-    candidates(question, previousId, limit) {
+    candidates(question, previousId, limit, min = minScore) {
       const q = normalize(question);
       if (question.length > 500 || blockedKind(question, q) || otherYear(question) || exactIndex.has(q)) return;
       const route = findRoute(q, previousId);
       if ((route && byId.has(route[1])) || bareRequest.test(q)) return;
       const offered = matches => {
-        const floor = Math.max(minScore, (matches[0]?.score ?? 0) - maxGap);
+        const floor = Math.max(min, (matches[0]?.score ?? 0) - maxGap);
         return matches.filter(item => item.score >= floor).map(item => publicRecord(item.row.id))
           .filter(record => record && !blockedEvidence(record));
       };
@@ -244,6 +246,9 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       return [...new Map(Array.from({ length: limit }, (_, i) => [bare[i], full[i]]).flat()
         .filter(Boolean).map(record => [record.id, record])).values()].slice(0, limit);
     },
+    // Main questions of visible records close to an unanswered one. Each of them has its own certain answer.
+    suggestions: (question, previousId) => (self.candidates(question, previousId, suggestLimit, suggestScore) ?? [])
+      .filter(record => self.answer(record.question).id === record.id).map(record => record.question),
     related(id, limit) {
       const primary = byId.get(id);
       if (state(primary) !== 'public') return [];
@@ -293,4 +298,5 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       return certain(matches) ? respondTo(q, matches[0].row) : unavailable();
     },
   };
+  return self;
 }

@@ -114,7 +114,7 @@ export function createHybridAI(store, local, {
       const finish = (mode, presentation, source = plan) => local.finish(source, mode, presentation, record);
       const grounded = current.answerMode === 'grounded';
       const { offered } = plan;
-      if (!(plan.apiEligible || offered) || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish();
+      if (!(plan.apiEligible || offered) || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish(undefined, local.suggest(plan));
       // Grounded mode prefers the faster mini model when its output limit leaves room for prose.
       const modelId = grounded ? (config.models[current.miniModel].maxOutputTokens >= groundedOutputTokens ? current.miniModel : current.mainModel) : current.autoRouting && plan.plannedMode === modes.MAIN_AI ? current.mainModel : current.miniModel;
       const matched = offered ? [] : plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
@@ -242,10 +242,10 @@ export function createHybridAI(store, local, {
       if (!selected && busy && offered) {
         // The records may hold the answer, so do not claim that no information exists.
         const groups = offered.groups.values();
-        return finish(undefined, plan.answers.map(item =>
-          item.kind !== 'answer' && groups.next().value.length ? { ...item, message: busyMessage } : item));
+        return finish(undefined, local.suggest(plan).map((item, i) => item.kind !== 'answer' && groups.next().value.length &&
+          !plan.suggestions[i].length ? { ...item, message: busyMessage } : item));
       }
-      if (!selected || JSON.stringify(settings()) !== JSON.stringify(current)) return finish();
+      if (!selected || JSON.stringify(settings()) !== JSON.stringify(current)) return finish(undefined, local.suggest(plan));
       if (offered) {
         if (selected.output.insufficient) return finish();
         const { ids } = selected.output;

@@ -40,19 +40,21 @@ test('Namizəd: lokal axtarış əmin deyilsə, AI görünən FAQ-lardan seçir'
   assert.deepEqual(counts(ai), [1, 0]);
 });
 
-test('Namizəd: uyğun yoxdursa və ya rədd olunsa, "məlumat tapılmadı" qalır, xətada "bir az sonra" deyilir', async t => {
+test('Namizəd: uyğun yoxdursa və ya rədd olunsa, AI mətni göstərilmir, xətada və rədddə yaxın sual təklif olunur', async t => {
   const none = setup(t, () => ({ insufficient: true }));
-  assert.equal((await none.ai.answer(missed)).message, none.local.answer(missed).message);
+  assert.equal((await none.ai.answer(missed)).message, none.local.unavailable().message);
   assert.deepEqual(counts(none.ai), [0, 1]);
   for (const bad of [{ answer: 'Cavab 99 gündə verilir.', ids: ['FAQ-231'] }, { answer: 'Cavab.', ids: [] }, { answer: 'Cavab.', ids: ['FAQ-999'] }]) {
     const { ai } = setup(t, () => bad);
-    assert.equal((await ai.answer(missed)).kind, 'unavailable');
+    const reply = await ai.answer(missed);
+    assert.equal(reply.kind, 'unavailable');
+    assert.match(reply.message, /Bunlardan birini/u);
     assert.deepEqual(counts(ai), [0, 0]);
   }
   const failed = setup(t, () => { throw Object.assign(new Error('x'), { status: 503 }); });
   const late = await failed.ai.answer(missed);
   assert.equal(late.kind, 'unavailable');
-  assert.match(late.message, /Bir az sonra yenidən yazın/u);
+  assert.match(late.message, /Bunlardan birini/u);
   assert.deepEqual(failed.waits, [1500]);
 });
 

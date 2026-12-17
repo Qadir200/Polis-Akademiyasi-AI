@@ -1,5 +1,10 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.2.1 — 17 dekabr 2026
+
+- Bot dəqiq cavab seçə bilmədikdə, AI sönülü olduqda, xəta verdikdə və ya AI cavabı yoxlamadan keçmədikdə 2–3 yaxın FAQ sualını təklif edir. Yaxın sual yoxdursa, əvvəlki mesaj qalır.
+- "Haqqında nə deyə bilərsən", "danış", "barədə" kimi sözlər axtarışa təsir etmir.
+
 ## MVP-1.2.0 — 17 dekabr 2026
 
 - AI xidməti ardıcıl 3 dəfə xəta verəndə 1 dəqiqəlik fasilə edilir, admin paneldə bu görünür.
