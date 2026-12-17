@@ -29,7 +29,7 @@ AI yalnız bu şərtlər birlikdə ödənəndə çağırılır: admin paneldə A
 - AI gizlədilmiş sualı və uyğun FAQ qeydlərini alır; cavabla birlikdə istifadə etdiyi FAQ ID-lərini qaytarır.
 - Lokal axtarış əmin deyilsə, AI-yə ən çoxu 4 namizəd FAQ təklif olunur.
 - Yoxlayıcı FAQ-da olmayan rəqəm, tarix, link, telefon və ID-ni, həmçinin buraxılmış şərt sözünü ("yalnız", "istisna") tutub cavabı rədd edir. **Dəyişmiş mənanı tutmur**, ona görə cavabları insan nəzərdən keçirməlidir.
-- Hər cəhd üçün 10 saniyə, ən çoxu 2 cəhd.
+- Hər cəhd üçün 10 saniyə, ən çoxu 2 cəhd. Provayder server xətası (5xx) versə və 8 saniyə keçməyibsə, 3-cü cəhd edilir. Ardıcıl 6 xətadan sonra 1 dəqiqə fasilə olur.
 
 ### "Söhbət" (`chat`) rejimi
 
@@ -37,7 +37,7 @@ AI yalnız bu şərtlər birlikdə ödənəndə çağırılır: admin paneldə A
 
 - Dəqiq FAQ sualları və heç bir FAQ-ya uyğun gəlməyən mesajlar da AI-yə gedir. Şəxsi, məhdud, köhnəlmiş və gizli məzmun əvvəlki kimi lokal cavablanır.
 - AI `kind` seçir: `faq` (qeydlərə əsasən, `checkGrounded` yoxlayır), `talk` (ümumi söhbət) və ya `unknown` (bazada cavab yoxdur). `checkChat` son ikisində rəqəm, link və Akademiya haqqında əsassız iddianı rədd edir. Bu, söz əsaslı yoxlamadır, mənanı tam tutmur.
-- Buraxılmış tədris ilini sistem cavaba əlavə edir. Rədd edilən cavab bir dəfə təkrarlanır, ən çox 2 çağırış olur.
+- Buraxılmış tədris ilini sistem cavaba əlavə edir. Rədd edilən cavab bir dəfə təkrarlanır.
 - Simulyatorda və real WhatsApp-da "salam" da AI-yə gedir; AI alınmasa, mövzu menyusu açılır.
 - AI alınmasa, dəqiq FAQ, yaxın suallar və ya "bir az sonra" mesajı göstərilir.
 

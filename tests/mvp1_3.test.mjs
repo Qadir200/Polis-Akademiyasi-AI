@@ -12,12 +12,12 @@ const talk = answer => ({ kind: 'talk', answer, faq_ids: [], missing: '' });
 const unknown = answer => ({ kind: 'unknown', answer, faq_ids: [], missing: '' });
 const faq = (rows, answer = rows.map(row => row.answer).join(' ')) => ({ kind: 'faq', answer, faq_ids: rows.map(row => row.id), missing: '' });
 
-function setup(t, respond, { mode = 'chat' } = {}) {
+function setup(t, respond, { mode = 'chat', clock } = {}) {
   const store = openFaqStore({ memory: true });
   t.after(() => store.close());
   const local = createRagService(store, { date, mvp: true });
   const calls = [];
-  const ai = createHybridAI(store, local, { date, wait: async () => {}, env: { POLIS_AI_PROVIDER: 'gemini', POLIS_GEMINI_AUTHORIZED: '1' },
+  const ai = createHybridAI(store, local, { date, ...(clock ? { clock } : {}), wait: async () => {}, env: { POLIS_AI_PROVIDER: 'gemini', POLIS_GEMINI_AUTHORIZED: '1' },
     provider: async payload => {
       const input = JSON.parse(payload.input);
       calls.push({ payload, ...input });
@@ -173,4 +173,25 @@ test('Söhbət: ingiliscə "I" rəqəm sayılmır, Roma rəqəmi yenə rədd olu
   const check = answer => checkChat(JSON.stringify(talk(answer)), [], [], 'hello');
   for (const answer of ["Hello! I'm the assistant, and I can help you.", 'Hello! I am an AI assistant. How may I help you today?', 'I’m here to help you.']) assert.equal(check(answer).talk, answer);
   for (const answer of ['Salam! I kursda oxuyurlar.', 'Salam, II kurs.', 'I have 5 rules for you.', 'You study in the II year.']) assert.equal(check(answer).reason, 'number');
+});
+
+test('Gemini yüklənəndə üçüncü cəhd edilir; timeout və uzun gözləmə üçüncü cəhd yaratmır', async t => {
+  const overloaded = () => { throw Object.assign(new Error('x'), { status: 503 }); };
+  const { ai, calls } = setup(t, (input, call) => call < 3 ? overloaded() : talk('Salam!'));
+  assert.equal((await ai.answer('salam')).kind, 'talk');
+  assert.equal(calls.length, 3);
+  const slow = setup(t, () => { throw Object.assign(new Error('x'), { name: 'APIConnectionTimeoutError' }); });
+  await slow.ai.answer('salam');
+  assert.equal(slow.calls.length, 2);
+  let now = 0;
+  const late = setup(t, () => { now += 5000; overloaded(); }, { clock: () => now });
+  await late.ai.answer('salam');
+  assert.equal(late.calls.length, 2);
+});
+
+test('AI işləməyəndə səhv yazılmış mövzu üçün də yaxın FAQ sualları göstərilir', async t => {
+  const { ai } = setup(t, () => { throw Object.assign(new Error('x'), { status: 503 }); });
+  for (const question of ['magistratur haqqinda melumat var yoxsa nece', 'magistratura demek isdedim']) {
+    assert.match((await ai.answer(question)).message, /Bunlardan birini[^]*Magistratura/u, question);
+  }
 });

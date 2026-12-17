@@ -28,21 +28,21 @@ function setup(t, respond) {
   return { ai, local, state };
 }
 
-test('AI fasiləsi: 3 ardıcıl xətadan sonra çağırış dayanır, 60 saniyədən sonra bir çağırışla yoxlanır', async t => {
+test('AI fasiləsi: 6 ardıcıl xətadan sonra çağırış dayanır, 60 saniyədən sonra bir çağırışla yoxlanır', async t => {
   const { ai, state } = setup(t, server);
   await ai.answer(missed);
-  assert.equal(state.calls, 2);
-  assert.equal(ai.admin().connection, 'unavailable');
-  // The third failure starts the pause, so this question gets no retry.
-  await ai.answer(missed);
   assert.equal(state.calls, 3);
+  assert.equal(ai.admin().connection, 'unavailable');
+  // The sixth failure starts the pause.
+  await ai.answer(missed);
+  assert.equal(state.calls, 6);
   assert.equal(ai.admin().connection, 'paused');
   state.now = 59_999;
   assert.match((await ai.answer(missed)).message, /Bir az sonra/u);
-  assert.equal(state.calls, 3);
+  assert.equal(state.calls, 6);
   state.now = 60_000;
   await ai.answer(missed);
-  assert.equal(state.calls, 4);
+  assert.equal(state.calls, 7);
   assert.equal(ai.admin().connection, 'paused');
   state.now = 120_000;
   state.respond = works;
@@ -51,7 +51,7 @@ test('AI fasiləsi: 3 ardıcıl xətadan sonra çağırış dayanır, 60 saniyə
   // The count starts again after a success.
   state.respond = server;
   await ai.answer(simple);
-  assert.equal(state.calls, 7);
+  assert.equal(state.calls, 11);
   assert.equal(ai.admin().connection, 'unavailable');
 });
 
@@ -64,7 +64,7 @@ test('AI fasiləsi: yoxlama çağırışı gedərkən başqa suallar gözləmir'
   state.respond = async faqs => { await new Promise(resolve => { release = resolve; }); return works(faqs); };
   const probe = ai.answer(missed);
   assert.match((await ai.answer(missed)).message, /Bir az sonra/u);
-  assert.equal(state.calls, 4);
+  assert.equal(state.calls, 7);
   release();
   assert.equal((await probe).kind, 'answer');
 });
@@ -74,7 +74,7 @@ test('AI fasiləsi: lokal cavab olduğu kimi qalır, parametrlər saxlananda fas
   await ai.answer(missed);
   await ai.answer(missed);
   const reply = await ai.answer(simple);
-  assert.equal(state.calls, 3);
+  assert.equal(state.calls, 6);
   assert.equal(reply.message, local.answer(simple).message);
   // In a question with several parts only the unanswered part changes.
   const both = await ai.answer(simple + ' ' + missed);

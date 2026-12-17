@@ -55,7 +55,7 @@ test('Namizəd: uyğun yoxdursa və ya rədd olunsa, AI mətni göstərilmir, x�
   const late = await failed.ai.answer(missed);
   assert.equal(late.kind, 'unavailable');
   assert.match(late.message, /Bunlardan birini/u);
-  assert.deepEqual(failed.waits, [1500]);
+  assert.deepEqual(failed.waits, [1500, 3000]);
 });
 
 test('Namizəd: zəif uyğunluq, bloklanan, dəqiq və aktual olmayan suallar namizəd yaratmır', async t => {

@@ -51,7 +51,10 @@ const retryable = error => (error?.status === 429 && error?.code !== 'insufficie
 const groundedTimeoutMs = 10_000;
 const groundedOutputTokens = 400;
 // After this many provider failures in a row, skip the AI for a while, then let a single call test it.
-const pauseAfterFailures = 3;
+// Two questions in a row whose three calls all failed.
+const pauseAfterFailures = 6;
+// An overloaded provider usually refuses at once, so a third call is made only while the user has not waited long.
+const thirdCallWithinMs = 8000;
 const pauseMs = 60_000;
 const busyMessage = 'Hazırda bu suala cavab verə bilmirəm. Bir az sonra yenidən yazın və ya Polis Akademiyası ilə əlaqə saxlayın.';
 const timedOut = error => error?.name === 'APIConnectionTimeoutError';
@@ -151,7 +154,8 @@ export function createHybridAI(store, local, {
           Object.assign(outputFormat.schema.properties.order, { minItems: matched.length, maxItems: matched.length });
           Object.assign(outputFormat.schema.properties.order.items, { minimum: 0, maximum: matched.length - 1 });
         }
-        for (let attempt = 0; attempt < 2; attempt += 1) {
+        const begun = clock();
+        for (let attempt = 0; attempt < 3; attempt += 1) {
           if (store.revision() !== plan.revision || date() !== plan.date ||
               JSON.stringify(settings()) !== JSON.stringify(current)) break;
           if (paused()) { busy = true; break; }
@@ -205,7 +209,9 @@ export function createHybridAI(store, local, {
             failures = retryable(error) ? failures + 1 : 0;
             if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
             // A timed-out call may still be billed, so a retry can cost twice.
-            if (attempt === 0 && retryable(error) && !paused()) { await wait(error?.status >= 500 ? 1500 : 200); continue; }
+            const overloaded = error?.status >= 500;
+            const again = attempt === 0 ? retryable(error) : grounded && attempt === 1 && overloaded && clock() - begun < thirdCallWithinMs;
+            if (again && !paused()) { await wait(overloaded ? 1500 * (attempt + 1) : 200); continue; }
             break;
           }
           const { input_tokens: usedIn, output_tokens: usedOut } = response?.usage ?? {};
@@ -222,7 +228,7 @@ export function createHybridAI(store, local, {
             rejected = checked.reason;
             if (rejected) {
               connection = rejected === 'schema' ? 'response-schema-invalid' : 'response-rejected';
-              // In a conversation a second try is worth its price; the loop still makes two calls at most.
+              // In a conversation a second try is worth its price.
               if (chat && attempt === 0) continue;
               break;
             }

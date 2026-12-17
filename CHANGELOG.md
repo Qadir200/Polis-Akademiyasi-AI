@@ -1,5 +1,11 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.4.2 — 17 dekabr 2026
+
+- Gemini server xətası verəndə AI cavabı üçün 3-cü cəhd edilir. 1 dəqiqəlik fasilə indi ardıcıl 6 xətadan sonra başlayır (əvvəl 3).
+- "magistratur", "var yoxsa necə", "demək istədim" kimi yazılışlarda da yaxın FAQ-lar tapılır.
+- Söhbət rejimində yalnız mövzunun adı yazılanda AI həmin mövzu haqqında məlumat verir.
+
 ## MVP-1.4.1 — 17 dekabr 2026
 
 - "Telefon və ünvan" kimi bir neçə mövzulu sualda hər mövzunun FAQ-ı AI-yə çatır.
