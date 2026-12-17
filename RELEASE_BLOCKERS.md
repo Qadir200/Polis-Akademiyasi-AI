@@ -33,7 +33,7 @@ Admin paneldə edilir. Səbəb: eyni alternativ sual iki FAQ-dadır və sistem c
 
 ## Məlum risklər
 
-- **Gemini sabit deyil.** 16.12.2026 sınağında 10 çağırışdan 6-sı xəta verdi (503 və ya vaxt bitməsi). Belə halda istifadəçi 11 saniyəyədək gözləyir. AI-nin uyğun FAQ seçməli olduğu suallarda sonda "məlumat tapa bilmədim" cavabı gəlir.
+- **Gemini sabit deyil.** 16.12.2026 sınağında 10 çağırışdan 6-sı xəta verdi (503 və ya vaxt bitməsi). Belə halda istifadəçi 11 saniyəyədək gözləyir. Ardıcıl 3 xətadan sonra AI 1 dəqiqə çağırılmır və cavab dərhal verilir. AI-nin uyğun FAQ seçməli olduğu suallarda istifadəçidən bir az sonra yenidən yazması xahiş olunur.
 - **AI cavabının mənasını insan yoxlamalıdır.** Sistem səhv rəqəm və linki tutur, dəyişmiş mənanı tutmur.
 - **Deploy faylları real Linux serverində işə salınmayıb.** İlk quraşdırma sınaq serverində olmalıdır.
 - **Hər il 1 sentyabrda** tədris ili dəyişir: `config/content-policy.json` və qəbul FAQ-ları yenilənməlidir.

@@ -50,6 +50,10 @@ const retryable = error => (error?.status === 429 && error?.code !== 'insufficie
 // Grounded answers are longer than presentation plans. Two attempts keep the total wait near 20 s.
 const groundedTimeoutMs = 10_000;
 const groundedOutputTokens = 400;
+// After this many provider failures in a row, skip the AI for a while, then let a single call test it.
+const pauseAfterFailures = 3;
+const pauseMs = 60_000;
+const busyMessage = 'Hazırda bu suala cavab verə bilmirəm. Bir az sonra yenidən yazın və ya Polis Akademiyası ilə əlaqə saxlayın.';
 const timedOut = error => error?.name === 'APIConnectionTimeoutError';
 const failure = error => timedOut(error) ? 'timeout' : error?.status === 429 ? 'rate_limit' : error?.status >= 500 ? 'server'
   : [401, 403, 404].includes(error?.status) ? 'access' : error?.status >= 400 ? 'request' : 'network';
@@ -71,14 +75,15 @@ export function createHybridAI(store, local, {
   }
   const cache = new Map();
   const questionKey = randomBytes(32);
-  let version, connection = 'unverified';
+  let version, connection = 'unverified', failures = 0, pausedUntil = 0;
+  const paused = () => failures >= pauseAfterFailures && clock() < pausedUntil;
   const settings = () => validateSettings(store.aiSettings(selectedProvider) ?? config.defaults, config);
   function availability(current) {
     if (!recognized) return 'provider-invalid';
     if (!current.enabled) return 'disabled';
     if (!authorized) return 'approval-required';
     if (!request) return 'key-missing';
-    return connection;
+    return paused() ? 'paused' : connection;
   }
 
   return {
@@ -101,6 +106,7 @@ export function createHybridAI(store, local, {
       store.saveAiSettings(current, selectedProvider);
       cache.clear();
       connection = 'unverified';
+      failures = 0;
     },
     async answer(question, previousId, { record = true } = {}) {
       const current = settings();
@@ -125,7 +131,7 @@ export function createHybridAI(store, local, {
       if (version !== keyVersion) { cache.clear(); version = keyVersion; }
       const cacheKey = modelId + ':' + (offered ? 'offered:' : '') + (offered ? records : plan.evidence).map(record => record.id).join(',') +
         (grounded ? ':' + createHmac('sha256', questionKey).update(masked).digest('hex') : '');
-      let selected = cache.get(cacheKey);
+      let selected = cache.get(cacheKey), busy = false;
       const remember = () => {
         if (version !== keyVersion) return;
         if (cache.size >= 128) cache.delete(cache.keys().next().value);
@@ -142,6 +148,7 @@ export function createHybridAI(store, local, {
         for (let attempt = 0; attempt < 2; attempt += 1) {
           if (store.revision() !== plan.revision || date() !== plan.date ||
               JSON.stringify(settings()) !== JSON.stringify(current)) break;
+          if (paused()) { busy = true; break; }
           const model = config.models[chosen];
           const makePayload = () => ({
             model: chosen, input: makeInput(), text: { format: outputFormat },
@@ -169,12 +176,16 @@ export function createHybridAI(store, local, {
             }
             break;
           }
+          // The pause is over: hold other questions back until this call shows whether the provider recovered.
+          if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
           let response;
           const started = clock();
           rejected = 'incomplete';
           try {
             response = await request(payload, grounded ? { timeoutMs: groundedTimeoutMs } : undefined);
             store.recordAiLatency(day, chosen, clock() - started);
+            failures = 0;
+            busy = false;
           } catch (error) {
             if (timedOut(error)) store.recordAiLatency(day, chosen);
             // Keep the reserve when billing could not be observed.
@@ -183,8 +194,12 @@ export function createHybridAI(store, local, {
               : error?.status === 404 ? 'model-unavailable' : error?.code === 'insufficient_quota' ? 'quota-exhausted'
                 
                 : { rate_limit: 'provider-rate-limited', timeout: 'timeout', request: 'request-rejected' }[rejected] ?? 'unavailable';
+            busy = true;
+            // Key, quota and request errors come back at once and keep their own status, so they never pause.
+            failures = retryable(error) ? failures + 1 : 0;
+            if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
             // A timed-out call may still be billed, so a retry can cost twice.
-            if (attempt === 0 && retryable(error)) { await wait(error?.status >= 500 ? 1500 : 200); continue; }
+            if (attempt === 0 && retryable(error) && !paused()) { await wait(error?.status >= 500 ? 1500 : 200); continue; }
             break;
           }
           const { input_tokens: usedIn, output_tokens: usedOut } = response?.usage ?? {};
@@ -224,6 +239,12 @@ export function createHybridAI(store, local, {
         if (grounded && rejected) store.countAi('GROUNDED_REJECTED_' + rejected.toUpperCase());
       }
       if (store.revision() !== plan.revision || date() !== plan.date) return finish(undefined, undefined, local.plan(question, previousId));
+      if (!selected && busy && offered) {
+        // The records may hold the answer, so do not claim that no information exists.
+        const groups = offered.groups.values();
+        return finish(undefined, plan.answers.map(item =>
+          item.kind !== 'answer' && groups.next().value.length ? { ...item, message: busyMessage } : item));
+      }
       if (!selected || JSON.stringify(settings()) !== JSON.stringify(current)) return finish();
       if (offered) {
         if (selected.output.insufficient) return finish();

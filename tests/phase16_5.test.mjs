@@ -40,7 +40,7 @@ test('Namizəd: lokal axtarış əmin deyilsə, AI görünən FAQ-lardan seçir'
   assert.deepEqual(counts(ai), [1, 0]);
 });
 
-test('Namizəd: uyğun yoxdursa, rədd və ya xəta olsa, "məlumat tapılmadı" qalır', async t => {
+test('Namizəd: uyğun yoxdursa və ya rədd olunsa, "məlumat tapılmadı" qalır, xətada "bir az sonra" deyilir', async t => {
   const none = setup(t, () => ({ insufficient: true }));
   assert.equal((await none.ai.answer(missed)).message, none.local.answer(missed).message);
   assert.deepEqual(counts(none.ai), [0, 1]);
@@ -50,7 +50,9 @@ test('Namizəd: uyğun yoxdursa, rədd və ya xəta olsa, "məlumat tapılmadı"
     assert.deepEqual(counts(ai), [0, 0]);
   }
   const failed = setup(t, () => { throw Object.assign(new Error('x'), { status: 503 }); });
-  assert.equal((await failed.ai.answer(missed)).kind, 'unavailable');
+  const late = await failed.ai.answer(missed);
+  assert.equal(late.kind, 'unavailable');
+  assert.match(late.message, /Bir az sonra yenidən yazın/u);
   assert.deepEqual(failed.waits, [1500]);
 });
 

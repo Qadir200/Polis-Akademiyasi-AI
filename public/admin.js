@@ -278,6 +278,7 @@ function aiSettings() {
   const stateLabels = { disabled: 'Deaktiv', 'approval-required': 'Təşkilat icazəsi tələb olunur',
     'key-missing': 'API açarı serverdə qurulmayıb', unverified: 'Qurulub, bağlantı yoxlanmayıb',
     ready: 'Son API sorğusu cavablandı', unavailable: 'Son API sorğusu uğursuz oldu',
+    paused: 'Ardıcıl xətalara görə AI 1 dəqiqəlik dayandırılıb, sonra özü yoxlayacaq',
     timeout: 'Provayder vaxtında cavab vermədi',
     'request-rejected': 'Provayder sorğunu qəbul etmədi',
     'budget-limited': 'Xərc limiti API sorğusunu dayandırdı',
