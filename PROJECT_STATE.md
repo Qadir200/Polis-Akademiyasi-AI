@@ -1,13 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, Mərhələ MVP-1.2 (dəqiqləşdirici cavab; tamamlanıb, xarici şərtlər qalır)
+Son yenilənmə: 17.12.2026, buraxılış MVP-1.2.0 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.0.0 (Git tag: `mvp-1.0.0`). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 234 keçdi, 0 uğursuz (brauzer düzəlişlərindən əvvəl 229) | Test: `npm test`, 17.12.2026, `.env` yüklənmədən |
+| Versiya | MVP-1.2.0 (Git tag: `mvp-1.2.0`, commit `775669a`). Əvvəlki: `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.2.0.zip`, 7 014 085 bayt, SHA-256 `231854a996b2d31185263640383fd549968ec886b3be5ce28a95f86667d73062` | Paket yoxlaması, 17.12.2026 |
+| Tam test | 234 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `775669a`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -36,6 +37,7 @@ Son yenilənmə: 17.12.2026, Mərhələ MVP-1.2 (dəqiqləşdirici cavab; tamaml
 | MVP-1.1: AI xətası zamanı davranış | Tamamlanıb, versiya nömrəsi dəyişməyib. Ardıcıl 3 uğursuz cəhddən sonra AI 60 saniyə çağırılmır, sonra bir çağırışla yoxlanır. AI-nin FAQ seçməli olduğu sualda xəta olsa, "məlumat tapa bilmədim" əvəzinə "bir az sonra yenidən yazın" deyilir. Açar, kvota və sorğu xətaları fasilə yaratmır. 17.12.2026 canlı sınaqda 5 sual, 5 Gemini çağırışı: hamısı cavablandı (0,8–7,8 s), xəta olmadı, ona görə fasilənin özü canlı görünməyib | Test: `mvp1_1.test.mjs` (4 test, saxta provayder) |
 | MVP-1.2: dəqiqləşdirici cavab | Tamamlanıb. Ümumi "necə müraciət edim" sualında bot təxmin etmir, AI çağırmır, iki variant göstərir: qəbul (FAQ-031) və yazılı müraciət (FAQ-224). FAQ-224 gizli olsa, əvvəlki "məlumat tapa bilmədim" cavabı verilir | Test: `mvp1_2.test.mjs` (4 test) |
 | MVP-1.2 brauzer sınağı | 17.12.2026, commit `0d69ade`, `mvp` rejimi, AI söndürülü, `.env` yüklənmədən, müvəqqəti data qovluğu, headless Chrome. İşləyir: veb çat (mövzular, dəqiq və səhv yazılmış sual, "Bəs qiyabi?", cavabsız sual, FİN/telefon filtri, iki variantlı dəqiqləşdirmə), admin (giriş/çıxış, axtarış, redaktə, təsdiq, arxiv, AI parametrləri, statistika, ehtiyat nüsxə), simulyator (salamlama, rəqəmli menyu, az/en/ru menyular), 375 px və tünd tema. Tapılan problemlər aşağıda "Brauzer sınağının tapıntıları" bölməsindədir, düzəldilməyib | Əl ilə brauzer sınağı |
+| MVP-1.2.0 buraxılışı | Tamamlanıb. Brauzerdə yoxlanıb (`mvp`, AI söndürülü): "Necə müraciət edim?" iki variant və elanlar linki verir; qəbuldan sonra FAQ-031-ə, qiyabidən sonra FAQ-082-yə gedir (hər ikisi bağlı qəbul dövrünə aiddir, elanlar linki göstərilir); "Müraciət etdim" dəqiqləşdirmə almır; simulyatorda "Menyu" mövzuları açır; en/ru cavabsız sual "təsdiqlənmiş cavab tapılmadı" alır; ehtiyat nüsxə mesajı "Data qovluğunda". Paket `.env` olmayan `git archive` surətindən yığılıb (CRLF yoxdur), baza real bazanın oxuma rejimli surətindən çıxarılmış nüsxədir: 245 FAQ, statuslar, etibarlılıq və revision 3 real baza ilə eynidir; admin hesabı, tarixçə, statistika və WhatsApp növbəsi boşdur; AI və WhatsApp söndürülüb. Açılmış paketdə manifest 4352/4352 uyğundur; `.env`, açar, log, test, köhnə nüsxə yoxdur; server (`mvp`) açılır, `/healthz` və `/readyz` 200, bir sual cavablandı. Paketin məxfi dəyər yoxlaması `.env` olmadığı üçün işləməyib; əvəzinə açar nümunələri axtarılıb, tapılmayıb. Linux-da və real serverdə sınanmayıb | Paket yoxlaması, 17.12.2026 |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
