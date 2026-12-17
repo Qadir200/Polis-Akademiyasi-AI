@@ -1,14 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, buraxılış MVP-1.3.0 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
+Son yenilənmə: 17.12.2026, buraxılış MVP-1.3.1 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.3.0 (Git tag: `mvp-1.3.0`, commit `ff5d768`). Əvvəlki: `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.3.0.zip`, 6 983 366 bayt, SHA-256 `e570d7931c26eb12c9e00da63769dea62a4dfec928a778b02a74537fc4230010` | Paket yoxlaması, 17.12.2026 |
-| Tam test | 247 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `ff5d768`, `.env` yüklənmədən |
+| Versiya | MVP-1.3.1 (Git tag: `mvp-1.3.1`, commit `f817e33`). Əvvəlki: `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.3.1.zip`, 6 983,719 bayt, SHA-256 `189dfe149dde67feebf1d834295a38c511a4bc1961de4c7e89b3644fab175498` | Paket yoxlaması, 17.12.2026 |
+| Tam test | 249 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `f817e33`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -40,6 +40,7 @@ Son yenilənmə: 17.12.2026, buraxılış MVP-1.3.0 (paket yığılıb və yoxla
 | MVP-1.2.0 buraxılışı | Tamamlanıb. Brauzerdə yoxlanıb (`mvp`, AI söndürülü): "Necə müraciət edim?" iki variant və elanlar linki verir; qəbuldan sonra FAQ-031-ə, qiyabidən sonra FAQ-082-yə gedir (hər ikisi bağlı qəbul dövrünə aiddir, elanlar linki göstərilir); "Müraciət etdim" dəqiqləşdirmə almır; simulyatorda "Menyu" mövzuları açır; en/ru cavabsız sual "təsdiqlənmiş cavab tapılmadı" alır; ehtiyat nüsxə mesajı "Data qovluğunda". Paket `.env` olmayan `git archive` surətindən yığılıb (CRLF yoxdur), baza real bazanın oxuma rejimli surətindən çıxarılmış nüsxədir: 245 FAQ, statuslar, etibarlılıq və revision 3 real baza ilə eynidir; admin hesabı, tarixçə, statistika və WhatsApp növbəsi boşdur; AI və WhatsApp söndürülüb. Açılmış paketdə manifest 4352/4352 uyğundur; `.env`, açar, log, test, köhnə nüsxə yoxdur; server (`mvp`) açılır, `/healthz` və `/readyz` 200, bir sual cavablandı. Paketin məxfi dəyər yoxlaması `.env` olmadığı üçün işləməyib; əvəzinə açar nümunələri axtarılıb, tapılmayıb. Linux-da və real serverdə sınanmayıb | Paket yoxlaması, 17.12.2026 |
 | MVP-1.2.1: yaxın FAQ sualları | Tamamlanıb. Səbəb: istifadəçinin sınağında "təqaüd haqqında nə deyə bilərsən" sualında AI cavabı şərt yoxlamasından keçmədi, "magistratura haqqında məlumat" sualında Gemini cavab vermədi. İndi AI sönülü olanda, xəta verəndə və ya cavabı rədd ediləndə 2–3 yaxın FAQ sualı təklif olunur; AI "uyğun məlumat yoxdur" desə, əvvəlki mesaj qalır. AI-siz 35 adi sualdan 23-ü təklif, 7-si birbaşa cavab, 5-i "tapa bilmədim" aldı. Paket açılıb yoxlanıb: manifest 4352/4352, 245 FAQ real baza ilə eyni, admin hesabı yoxdur, server AI-siz 10 sualı gözlənilən kimi cavabladı. Yeni təkliflər brauzerdə və real AI ilə yoxlanmayıb | Test: `mvp1_2_1.test.mjs` (5 test) |
 | MVP-1.3.0: Söhbət rejimi (`chat`) | Kod tamamlanıb, admin paneldən seçilir, real bazada hələ seçilməyib. AI salamlaşma daxil, adi mesajlara da cavab yazır; faktlar yalnız FAQ-dandır. FAQ tapılmayan mesaj da maskalanıb Gemini-yə gedir. Canlı sınaq: 19 çağırış, təxminən 0,006 $, bazanın surətində. 9 sual AI cavabı aldı (0,8–9,8 s), 4 cəhddə ehtiyat cavab göründü (Gemini 503, timeout, şərt yoxlaması), 3 sual dəqiqədə 10 çağırış limitinə düşüb AI-yə getmədi. "Təqaüd" sualı 3 cəhddə də AI cavabı almadı; tədris ilini sistemin əlavə etməsi bundan sonra yazılıb və yalnız testlə yoxlanıb. Paket AI-siz yoxlanıb: manifest 4352/4352, 245 FAQ real baza ilə eyni, admin hesabı yoxdur. Simulyator və veb çat brauzerdə yoxlanmayıb | Test: `mvp1_3.test.mjs` (8 test, saxta provayder) |
+| MVP-1.3.1: "salam" və ümumi suallar | Tamamlanıb. Söhbət rejimini istifadəçi 17.12.2026 real bazada yandırıb, simulyatorda AI cavabı görünüb. Söhbətdə "salam"a AI cavab verir, menyu "menyu" ilə açılır; qəbul haqqında ümumi sualda FAQ-lar AI-yə çatır. Simulyator yolu yaddaşdakı bazada real Gemini ilə sınanıb: 8 çağırış, təxminən 0,0045 $; salam, necəsən, təqaüd, qəbul (2 variant) və bazada olmayan sual düzgün cavablandı. Paket AI-siz yoxlanıb. Real WhatsApp yolu sınanmayıb | Test: `mvp1_3.test.mjs` (10 test, saxta provayder) |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
