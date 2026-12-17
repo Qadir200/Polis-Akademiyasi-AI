@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { blockedInput, neutral } from './answer-provider.mjs';
 import { bakuDate } from './faq-repository.mjs';
-import { candidateInstruction, checkGrounded, groundedFormat, groundedInstruction, maskQuestion, missingNote, partlyMissing } from './grounded-answer.mjs';
+import { candidateInstruction, chatFormat, chatInstruction, checkChat, checkGrounded, groundedFormat, groundedInstruction, maskQuestion, missingNote, mustKeep, partlyMissing } from './grounded-answer.mjs';
 import { modes, readModelConfig } from './rag-service.mjs';
 import { createOpenAIProvider } from './openai-provider.mjs';
 import { createGeminiProvider } from './gemini-provider.mjs';
@@ -15,14 +15,14 @@ const format = {
 
 function validateSettings(value, config) {
   const { enabled, autoRouting, miniModel, mainModel, dailyUsd, monthlyUsd, answerMode = 'presentation' } = value ?? {};
-  if (typeof enabled !== 'boolean' || typeof autoRouting !== 'boolean' || !['presentation', 'grounded'].includes(answerMode) ||
+  if (typeof enabled !== 'boolean' || typeof autoRouting !== 'boolean' || !['presentation', 'grounded', 'chat'].includes(answerMode) ||
       !Object.hasOwn(config.models, miniModel) || config.models[miniModel].mode !== modes.MINI_AI ||
       !Object.hasOwn(config.models, mainModel) || config.models[mainModel].mode !== modes.MAIN_AI ||
       ![dailyUsd, monthlyUsd].every(n => Number.isFinite(n) && n >= 0 && n <= 10000) || dailyUsd > monthlyUsd) {
     throw new Error('Model seçimi və xərc limitləri uyğun deyil.');
   }
   // Omit the default: reserveAi compares this object with the stored body, and older rows have no answerMode.
-  return { enabled, autoRouting, miniModel, mainModel, dailyUsd, monthlyUsd, ...(answerMode === 'grounded' ? { answerMode } : {}) };
+  return { enabled, autoRouting, miniModel, mainModel, dailyUsd, monthlyUsd, ...(answerMode === 'presentation' ? {} : { answerMode }) };
 }
 
 function validOutput(text, count) {
@@ -90,7 +90,7 @@ export function createHybridAI(store, local, {
     topics: local.topics,
     grounded() {
       const current = settings();
-      return current.enabled && current.answerMode === 'grounded';
+      return current.enabled && ['grounded', 'chat'].includes(current.answerMode);
     },
     admin() {
       const current = settings();
@@ -110,9 +110,10 @@ export function createHybridAI(store, local, {
     },
     async answer(question, previousId, { record = true } = {}) {
       const current = settings();
-      const plan = local.plan(question, previousId, { candidates: current.enabled && current.answerMode === 'grounded' });
+      const chat = current.answerMode === 'chat';
+      const grounded = chat || current.answerMode === 'grounded';
+      const plan = local.plan(question, previousId, { candidates: current.enabled && grounded, chat: current.enabled && chat });
       const finish = (mode, presentation, source = plan) => local.finish(source, mode, presentation, record);
-      const grounded = current.answerMode === 'grounded';
       const { offered } = plan;
       if (!(plan.apiEligible || offered) || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish(undefined, local.suggest(plan));
       // Grounded mode prefers the faster mini model when its output limit leaves room for prose.
@@ -122,7 +123,8 @@ export function createHybridAI(store, local, {
       const masked = grounded ? maskQuestion(question) : undefined;
       // Send approved FAQ content only. Grounded mode adds the masked question; a context ID is never sent.
       const makeInput = () => JSON.stringify(grounded ? {
-        question: masked, faqs: records.map(({ id, question, answer, year }) => ({ id, question, answer: neutral(answer), year })),
+        question: masked, faqs: records.map(record => ({ id: record.id, question: record.question, answer: neutral(record.answer), year: record.year,
+          ...(chat ? { keep: mustKeep(record) } : {}) })),
       } : {
         answers: matched.map(({ question, answer, year }) => ({ question, answer, year })),
         related: plan.evidence.filter(record => !matched.includes(record)).map(record => record.question),
@@ -139,7 +141,7 @@ export function createHybridAI(store, local, {
       };
       if (!selected) {
         let chosen = modelId, rejected;
-        const makeFormat = () => grounded ? groundedFormat(records.map(record => record.id)) : structuredClone(format);
+        const makeFormat = () => chat ? chatFormat(records.map(record => record.id)) : grounded ? groundedFormat(records.map(record => record.id)) : structuredClone(format);
         let outputFormat = makeFormat();
         if (!grounded) {
           Object.assign(outputFormat.schema.properties.order, { minItems: matched.length, maxItems: matched.length });
@@ -152,7 +154,7 @@ export function createHybridAI(store, local, {
           const model = config.models[chosen];
           const makePayload = () => ({
             model: chosen, input: makeInput(), text: { format: outputFormat },
-            instructions: !grounded ? instruction : offered ? candidateInstruction : groundedInstruction,
+            instructions: !grounded ? instruction : chat ? chatInstruction : offered ? candidateInstruction : groundedInstruction,
             reasoning: { effort: model.effort }, max_output_tokens: model.maxOutputTokens,
             store: false, tools: [], tool_choice: 'none', truncation: 'disabled', service_tier: 'default',
           });
@@ -211,14 +213,21 @@ export function createHybridAI(store, local, {
           if (usedIn > upperInput || usedOut > model.maxOutputTokens) { connection = 'response-token-limit'; break; }
           if (response.status !== 'completed') { connection = 'response-incomplete'; break; }
           if (grounded) {
-            const checked = checkGrounded(response.output_text, records, offered?.required);
+            const checked = chat ? checkChat(response.output_text, records, offered.required, masked)
+              : checkGrounded(response.output_text, records, offered?.required);
             rejected = checked.reason;
-            if (rejected) { connection = rejected === 'schema' ? 'response-schema-invalid' : 'response-rejected'; break; }
+            if (rejected) {
+              connection = rejected === 'schema' ? 'response-schema-invalid' : 'response-rejected';
+              // In a conversation a second try is worth its price; the loop still makes two calls at most.
+              if (chat && attempt === 0) continue;
+              break;
+            }
             connection = 'ready';
-            store.countAi(checked.insufficient ? 'GROUNDED_INSUFFICIENT' : 'GROUNDED_ACCEPTED');
-            if (offered) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
+            store.countAi(checked.talk ? 'CHAT_TALK' : checked.unknown ? 'CHAT_UNKNOWN' : checked.insufficient ? 'GROUNDED_INSUFFICIENT' : 'GROUNDED_ACCEPTED');
+            if (offered && (!chat || (checked.answer && offered.groups.some(group => group.length)))) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
             selected = { output: checked, mode: model.mode };
-            remember();
+            // Small talk is written anew each time.
+            if (!checked.talk) remember();
             break;
           }
           const output = validOutput(response.output_text, matched.length);
@@ -239,18 +248,23 @@ export function createHybridAI(store, local, {
         if (grounded && rejected) store.countAi('GROUNDED_REJECTED_' + rejected.toUpperCase());
       }
       if (store.revision() !== plan.revision || date() !== plan.date) return finish(undefined, undefined, local.plan(question, previousId));
-      if (!selected && busy && offered) {
+      if (!selected && offered && (busy || chat)) {
         // The records may hold the answer, so do not claim that no information exists.
         const groups = offered.groups.values();
-        return finish(undefined, local.suggest(plan).map((item, i) => item.kind !== 'answer' && groups.next().value.length &&
+        return finish(undefined, local.suggest(plan).map((item, i) => item.kind !== 'answer' && (groups.next().value.length || chat) &&
           !plan.suggestions[i].length ? { ...item, message: busyMessage } : item));
       }
       if (!selected || JSON.stringify(settings()) !== JSON.stringify(current)) return finish(undefined, local.suggest(plan));
       if (offered) {
         if (selected.output.insufficient) return finish();
+        // Small talk has no source and is not a question without an answer.
+        if (selected.output.talk) return finish(selected.mode, [{ kind: 'talk', message: selected.output.talk,
+          ...(previousId ? { topicId: previousId } : {}) }], { ...plan, answers: [], related: [] });
+        if (selected.output.unknown) return finish(selected.mode, [{ ...local.unavailable(), message: selected.output.unknown }],
+          { ...plan, answers: [{ kind: 'unavailable' }], related: [] });
         const { ids } = selected.output;
         const used = offered.records.filter(record => ids.includes(record.id));
-        const missing = offered.groups.filter(group => !group.some(id => ids.includes(id)));
+        const missing = offered.groups.filter(group => (group.length || !chat) && !group.some(id => ids.includes(id)));
         const note = missingNote(selected.output.missing, masked, selected.output.answer) || (missing.length ? partlyMissing : '');
         const message = [selected.output.answer, note].filter(Boolean).join('\n\n');
         // The closest match of a single question, or the last part of several, becomes the topic for a follow-up.

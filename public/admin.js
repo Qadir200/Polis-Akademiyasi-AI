@@ -306,7 +306,8 @@ function aiSettings() {
       .map(model => [model.id, model.id])));
     fields[key].value = settings[key];
   }
-  fields.answerMode = select(el('label', 'Cavab rejimi', form), { presentation: 'Hazır FAQ mətni', grounded: 'AI cavabı (FAQ əsasında)' });
+  fields.answerMode = select(el('label', 'Cavab rejimi', form), { presentation: 'Hazır FAQ mətni', grounded: 'AI cavabı (FAQ əsasında)',
+    chat: 'Söhbət (AI hər mesaja cavab verir)' });
   fields.answerMode.value = settings.answerMode ?? 'presentation';
   for (const [key, title] of [['dailyUsd', 'Gündəlik limit · USD'], ['monthlyUsd', 'Aylıq limit · USD']]) {
     fields[key] = el('input', null, el('label', title, form));
@@ -331,7 +332,7 @@ function aiSettings() {
   const usd = value => '$' + (value / 1_000_000).toFixed(6);
   el('h2', 'AI istifadəsi', root);
   const rejected = Object.entries(usage.modes).filter(([key]) => key.startsWith('GROUNDED_REJECTED_'));
-  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', CONDITION: 'şərt buraxılıb', TIMEOUT: 'vaxt bitdi',
+  const reasonLabels = { SCHEMA: 'format', IDS: 'FAQ ID', NUMBER: 'rəqəm', LINK: 'link', LENGTH: 'uzunluq', CONDITION: 'şərt buraxılıb', TOPIC: 'əsassız cavab', TIMEOUT: 'vaxt bitdi',
     NETWORK: 'şəbəkə', RATE_LIMIT: 'provayder limiti', SERVER: 'provayder xətası', ACCESS: 'açar və ya model icazəsi',
     REQUEST: 'sorğu qəbul edilmədi', INCOMPLETE: 'yarımçıq cavab', PROVIDER: 'provayder (köhnə qeyd)' };
   const seconds = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
@@ -349,6 +350,7 @@ function aiSettings() {
     ['API cəhdləri (cəmi)', usage.all.calls], ['Çat və WhatsApp: lokal cavablar (cəmi)', usage.modes.LOCAL_FAQ ?? 0],
     ['Çat və WhatsApp: mini model cavabları (cəmi)', usage.modes.MINI_AI ?? 0], ['Çat və WhatsApp: əsas model cavabları (cəmi)', usage.modes.MAIN_AI ?? 0],
     ['AI cavabı: qəbul edilən (cəmi, simulyator daxil)', usage.modes.GROUNDED_ACCEPTED ?? 0],
+    ['Söhbət: ümumi cavab / məlumat yoxdur (cəmi)', (usage.modes.CHAT_TALK ?? 0) + ' / ' + (usage.modes.CHAT_UNKNOWN ?? 0)],
     ['AI namizəd seçimi: seçildi / uyğun yox (cəmi)', (usage.modes.CANDIDATE_SELECTED ?? 0) + ' / ' + (usage.modes.CANDIDATE_NONE ?? 0)],
     ['AI cavabı: rədd edilən (cəmi, simulyator daxil)', rejected.reduce((sum, [, count]) => sum + count, 0)],
     ['AI cavabı: rədd səbəbləri', rejected.map(([key, count]) => {

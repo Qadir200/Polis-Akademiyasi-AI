@@ -1,5 +1,10 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.3.0 — 17 dekabr 2026
+
+- Yeni "Söhbət" cavab rejimi (admin paneldən seçilir, standart deyil): salamlaşma və ümumi mesajlar da daxil, AI cavab yazır. Akademiya haqqında faktlar yalnız FAQ-dan gəlir, rədd edilən cavab bir dəfə təkrarlanır.
+- "Akademiya haqqında məlumat" kimi ümumi sualda ümumi FAQ-lar təklif olunur.
+
 ## MVP-1.2.1 — 17 dekabr 2026
 
 - Bot dəqiq cavab seçə bilmədikdə, AI sönülü olduqda, xəta verdikdə və ya AI cavabı yoxlamadan keçmədikdə 2–3 yaxın FAQ sualını təklif edir. Yaxın sual yoxdursa, əvvəlki mesaj qalır.

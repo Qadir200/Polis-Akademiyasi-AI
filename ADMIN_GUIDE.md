@@ -39,7 +39,7 @@ Təsdiqlənmiş FAQ görünmürsə, aktuallıq tarixlərini və yoxlama tarixini
 | Sahə | Məna |
 |---|---|
 | AI aktivdir | Söndürüləndə bütün cavablar lokal FAQ-dan gəlir, xərc yaranmır |
-| Cavab rejimi | "Hazır FAQ mətni" və ya "AI cavabı (FAQ əsasında)" |
+| Cavab rejimi | "Hazır FAQ mətni", "AI cavabı (FAQ əsasında)" və ya "Söhbət (AI hər mesaja cavab verir)". Söhbətdə demək olar ki, hər mesaj ödənişli çağırışdır və cavab bir neçə saniyə çəkir |
 | Gündəlik / aylıq limit | USD ilə. Limit dolanda AI dayanır, lokal cavablar davam edir |
 | API bağlantısı | İcazə və açar serverdəki `.env`-dədir, paneldən verilmir |
 
@@ -50,6 +50,7 @@ Sayğaclar:
 | Sayğac | Məna |
 |---|---|
 | Qəbul edilən | AI cavabı yoxlamadan keçib |
+| Söhbət: ümumi cavab / məlumat yoxdur | Salamlaşma kimi mesajlar / AI-nin bazada cavab olmadığını dediyi suallar |
 | Rədd edilən və səbəbləri | Cavab FAQ-a uyğun gəlməyib və ya provayder xəta verib |
 | Namizəd seçimi: seçildi / uyğun yox | Lokal axtarış əmin olmayanda AI uyğun FAQ tapıb / tapmayıb |
 | Cavab / vaxtı bitən cəhd | Provayderin sabitliyi. İkinci rəqəm artırsa, Gemini yavaşdır |
@@ -60,7 +61,7 @@ Sayğaclar:
 
 ## WhatsApp bölməsi
 
-- Simulyator real mesaj göndərmir. AI aktiv və "AI cavabı" seçilidirsə, simulyator ödənişli çağırış edir. Limit dəqiqədə 6 mesajdır.
+- Simulyator real mesaj göndərmir. AI aktiv və "AI cavabı" və ya "Söhbət" seçilidirsə, simulyator ödənişli çağırış edir. Limit dəqiqədə 6 mesajdır.
 - "Real Meta Cloud API" seçimi yalnız [WHATSAPP_ACTIVATION_GUIDE.md](WHATSAPP_ACTIVATION_GUIDE.md) addımlarından sonra işləyir.
 
 ## Ehtiyat nüsxə

@@ -31,6 +31,15 @@ AI yalnız bu şərtlər birlikdə ödənəndə çağırılır: admin paneldə A
 - Yoxlayıcı FAQ-da olmayan rəqəm, tarix, link, telefon və ID-ni, həmçinin buraxılmış şərt sözünü ("yalnız", "istisna") tutub cavabı rədd edir. **Dəyişmiş mənanı tutmur**, ona görə cavabları insan nəzərdən keçirməlidir.
 - Hər cəhd üçün 10 saniyə, ən çoxu 2 cəhd.
 
+### "Söhbət" (`chat`) rejimi
+
+`grounded` ilə eyni yoldur, fərqləri:
+
+- Dəqiq FAQ sualları və heç bir FAQ-ya uyğun gəlməyən mesajlar da AI-yə gedir. Şəxsi, məhdud, köhnəlmiş və gizli məzmun əvvəlki kimi lokal cavablanır.
+- AI `kind` seçir: `faq` (qeydlərə əsasən, `checkGrounded` yoxlayır), `talk` (ümumi söhbət) və ya `unknown` (bazada cavab yoxdur). `checkChat` son ikisində rəqəm, link və Akademiya haqqında əsassız iddianı rədd edir. Bu, söz əsaslı yoxlamadır, mənanı tam tutmur.
+- Buraxılmış tədris ilini sistem cavaba əlavə edir. Rədd edilən cavab bir dəfə təkrarlanır, ən çox 2 çağırış olur.
+- AI alınmasa, dəqiq FAQ, yaxın suallar və ya "bir az sonra" mesajı göstərilir.
+
 ## Modullar (`src/`)
 
 | Modul | Vəzifə |

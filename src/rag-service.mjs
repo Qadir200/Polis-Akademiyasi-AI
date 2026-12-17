@@ -36,7 +36,7 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     }
     return provider;
   }
-  function plan(question, previousId, { candidates = false } = {}) {
+  function plan(question, previousId, { candidates = false, chat = false } = {}) {
     const local = current();
     const fragments = local.blocked(question) || local.isExact(question) ? [question] : splitQuestions(question);
     const parts = fragments.length >= 2 && fragments.length <= 4 ? fragments : [question];
@@ -72,7 +72,8 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     const hasEvidence = matched.length > 0 && matched.every(id => evidence.some(record => record.id === id));
     // Offer candidates only when every unanswered part was merely unmatched, never when it was withheld or refused.
     let offered;
-    if (groups.length && groups.every(Boolean) && groups.some(group => group.length)) {
+    // Chat mode also sends certain matches, exact ones included, and messages that match no record at all.
+    if (groups.every(Boolean) && (chat || groups.some(group => group.length))) {
       const known = matched.map(id => local.publicRecord(id));
       if (known.every(record => record && !blockedEvidence(record))) {
         const queue = Array.from({ length: config.evidenceLimit }, (_, i) => groups.map(group => group[i])).flat().filter(Boolean);

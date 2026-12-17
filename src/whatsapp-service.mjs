@@ -217,9 +217,10 @@ export function createWhatsappService(store, { provider, local, env = process.en
         outgoing = labelAnswer(lang, renderAnswer(result), result.kind);
         nextId = result.id ?? result.topicId ?? (result.kind === 'private' || result.kind === 'restricted' ? undefined : previous?.id);
       }
-      if (!previous && lang === 'az') outgoing = greeting + ' Mövzuları görmək üçün “Menyu” yazın.\n\n' + outgoing;
+      // Small talk already greets in its own words.
+      if (!previous && lang === 'az' && result?.kind !== 'talk') outgoing = greeting + ' Mövzuları görmək üçün “Menyu” yazın.\n\n' + outgoing;
     }
-    const outcome = !result ? 'navigation' : (result.answers ?? [result]).some(item => item.kind === 'answer')
+    const outcome = !result || result.kind === 'talk' ? 'navigation' : (result.answers ?? [result]).some(item => item.kind === 'answer')
       ? 'faqAnswered' : 'fallback';
     return { text: outgoing ?? interactive.body.text, interactive, nextId, lang, outcome,
       mockMode: result?.mockMode ?? 'LOCAL_FAQ' };

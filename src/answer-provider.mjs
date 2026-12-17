@@ -108,6 +108,8 @@ const followups = {
 const notAdmission = new Set(['FAQ-076', 'FAQ-077', 'FAQ-078', 'FAQ-079']);
 const isAdmission = row => row.id === 'FAQ-131' || (row.category_code === 'B' && !notAdmission.has(row.id));
 
+// Offered when someone asks about the Academy without naming a topic.
+const overview = ['FAQ-001', 'FAQ-108', 'FAQ-018'];
 const examples = { A: ['FAQ-001'], B: ['FAQ-033', 'FAQ-076'], C: ['FAQ-102', 'FAQ-112'],
   D: ['FAQ-077', 'FAQ-146'], E: ['FAQ-177', 'FAQ-188'], F: ['FAQ-209', 'FAQ-210'] };
 
@@ -231,6 +233,9 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       if (question.length > 500 || blockedKind(question, q) || otherYear(question) || exactIndex.has(q)) return;
       const route = findRoute(q, previousId);
       if ((route && byId.has(route[1])) || bareRequest.test(q)) return;
+      if (!searchTerms(q).length && /\bakademi?ya/u.test(q)) {
+        return overview.map(publicRecord).filter(record => record && !blockedEvidence(record)).slice(0, limit);
+      }
       const offered = matches => {
         const floor = Math.max(min, (matches[0]?.score ?? 0) - maxGap);
         return matches.filter(item => item.score >= floor).map(item => publicRecord(item.row.id))

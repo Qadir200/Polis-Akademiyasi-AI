@@ -25,7 +25,7 @@ export const locale = (text, previous) => languages.some(([id]) => text.toLowerC
 export const routeText = text => aliases.find(([pattern]) => pattern.test(text))?.[1] ?? text;
 export const questionId = question => 'q:' + createHash('sha256').update(question).digest('hex').slice(0, 24);
 export const labelAnswer = (lang, body, kind) => lang === 'az' ? body
-  : ['answer','multiple'].includes(kind) ? copy[lang][6] + '\n\n' + body
+  : kind === 'talk' ? body : ['answer','multiple'].includes(kind) ? copy[lang][6] + '\n\n' + body
     : kind === 'clarify' ? missing[lang][1] + '\n\n' + body
       : (kind === 'private' ? copy[lang][7] : missing[lang][0]) + '\n' + contactUrl;
 export const contact = lang => copy[lang][3] + '\n' + contactUrl;

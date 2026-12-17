@@ -20,7 +20,7 @@ node src/faq-admin.mjs stats       # FAQ sayları
 
 - Cavab yalnız təsdiqlənmiş FAQ-dan gəlir. AI xətası lokal cavaba qayıtmalıdır.
 - İstifadəçi mətni əvvəlcə `blockedInput`-dan keçir. Sual mətni saxlanmır və loglanmır.
-- AI-yə söhbət ID-si və WhatsApp identifikatoru göndərilmir. Yalnız `grounded` rejimi `maskQuestion`-dan keçmiş sualı göndərir.
+- AI-yə söhbət ID-si və WhatsApp identifikatoru göndərilmir. Yalnız `grounded` və `chat` rejimləri `maskQuestion`-dan keçmiş sualı göndərir. `chat`-da FAQ tapılmasa da sual gedir.
 - Növbədə `uncertain` göndəriş təkrarlanmır.
 - İstifadəçiyə görünən mətn Azərbaycan dilindədir, MVP rejimində "Demo" sözü işlənmir.
 - `.env`, baza faylları, `exports/` və `release-artifacts/` Git-ə düşmür.

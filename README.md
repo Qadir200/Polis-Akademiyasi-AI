@@ -1,4 +1,4 @@
-# Polis Akademiyası AI köməkçisi (MVP-1.2.1)
+# Polis Akademiyası AI köməkçisi (MVP-1.3.0)
 
 Polis Akademiyası üçün Azərbaycan dilli məlumat köməkçisi: veb çat, admin panel və WhatsApp Cloud API botu. Bütün cavablar təsdiqlənmiş FAQ bazasından gəlir. Məlumat tapılmayanda sistem fakt uydurmur, rəsmi mənbəyə və əlaqə nömrəsinə yönləndirir.
 
@@ -33,12 +33,13 @@ Lazımdır: Node.js 22.13+ və müasir brauzer. Excel idxal/ixracı üçün PATH
 | | `mvp` | Təsdiqlənmiş və aktual məlumatı göstərir, təsdiqlənməmişin yalnız rəsmi mənbəsini verir |
 | Cavab rejimi (admin panel) | Hazır FAQ mətni | FAQ mətni olduğu kimi verilir, AI yalnız sıralayır |
 | | AI cavabı (FAQ əsasında) | AI uyğun FAQ-lardan cavab yazır, sistem onu yoxlayır |
+| | Söhbət | AI salamlaşma daxil, adi mesajlara da cavab yazır. Faktlar yalnız FAQ-dandır |
 
 ## Məxfilik
 
 - Sual mətni, IP və telefon nömrəsi statistikaya yazılmır. Statistika yalnız saylardan ibarətdir.
 - FİN, sənəd nömrəsi və telefon olan suallar cavablandırılmır və AI-yə getmir.
-- "AI cavabı" rejimində sualın rəqəm və əlaqə məlumatı gizlədilmiş mətni AI provayderinə göndərilir. WhatsApp identifikatorları heç vaxt göndərilmir.
+- "AI cavabı" və "Söhbət" rejimlərində sualın rəqəm və əlaqə məlumatı gizlədilmiş mətni AI provayderinə göndərilir. WhatsApp identifikatorları heç vaxt göndərilmir.
 
 ## Sənədlər
 
