@@ -1,5 +1,10 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.4.1 — 17 dekabr 2026
+
+- "Telefon və ünvan" kimi bir neçə mövzulu sualda hər mövzunun FAQ-ı AI-yə çatır.
+- Söhbət rejimində ingiliscə cavab "I" və "may" sözlərinə görə daha rədd edilmir.
+
 ## MVP-1.4.0 — 17 dekabr 2026
 
 - `START-WIFI.bat`: çat eyni Wi-Fi-dakı telefonlara açılır (`POLIS_LAN_HOST`, port 49214). Admin, simulyator, webhook, `/healthz` və `/readyz` Wi-Fi-da 404 verir. Yalnız şəxsi IPv4 qəbul olunur, Host/Origin dəqiq yoxlanır, hər IP-yə dəqiqədə 30 sorğu. Standart başlanğıc dəyişməyib.

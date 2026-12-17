@@ -133,6 +133,18 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     score: Math.max(...item.variants.map(variant => similarity(input, variant.terms))) * 0.92 +
       0.08 * similarity(input, item.keywords),
   })).sort((a, b) => b.score - a.score);
+  // Puts a record for every asked topic first, because the request size limit drops records from the end.
+  const spread = (records, input) => {
+    const covers = (record, word) => index.find(item => item.row.id === record.id).variants
+      .some(variant => variant.terms.some(term => near(word, term)));
+    const first = records.slice(0, 1);
+    for (const word of input) {
+      if (first.some(record => covers(record, word))) continue;
+      const record = records.find(item => covers(item, word));
+      if (record) first.push(record);
+    }
+    return [...new Set([...first, ...records])];
+  };
   const certain = ([first, second]) => first?.score >= 0.73 && !(second && first.score - second.score < 0.045);
   const searchTerms = q => terms(q.replace(/^bes /u, ''));
   const enough = input => input.length > 1 || input[0]?.length >= 5;
@@ -245,11 +257,11 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       if (enough(searchTerms(q)) && certain(matches)) return;
       const full = offered(matches);
       const topical = q.split(' ').filter(word => !generic.test(word)).join(' ');
-      if (topical === q) return full.slice(0, limit);
+      if (topical === q) return spread(full.slice(0, limit), searchTerms(q));
       // Take turns between both rankings, so that dropping the generic words cannot lose a good match.
       const bare = offered(rank(searchTerms(topical)));
-      return [...new Map(Array.from({ length: limit }, (_, i) => [bare[i], full[i]]).flat()
-        .filter(Boolean).map(record => [record.id, record])).values()].slice(0, limit);
+      return spread([...new Map(Array.from({ length: limit }, (_, i) => [bare[i], full[i]]).flat()
+        .filter(Boolean).map(record => [record.id, record])).values()].slice(0, limit), searchTerms(topical));
     },
     // Main questions of visible records close to an unanswered one. Each of them has its own certain answer.
     suggestions: (question, previousId) => (self.candidates(question, previousId, suggestLimit, suggestScore) ?? [])

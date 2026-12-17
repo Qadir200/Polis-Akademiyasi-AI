@@ -159,3 +159,18 @@ test('Ümumi sözlər qəbul sualının FAQ-larını gizlətmir', async t => {
   assert.ok(ids.length);
   assert.deepEqual(ids, calls[1].faqs.map(row => row.id));
 });
+
+test('İki mövzulu sualda hər mövzunun FAQ-ı AI-yə çatır', async t => {
+  const { ai, calls } = setup(t, ({ faqs }) => faq(faqs.slice(0, 2)));
+  const reply = await ai.answer('Akademiyanın telefonu və ünvanı nədir?');
+  assert.equal(reply.kind, 'answer');
+  const ids = calls[0].faqs.map(row => row.id);
+  assert.ok(ids.includes('FAQ-210'));
+  assert.ok(ids.includes('FAQ-025') || ids.includes('FAQ-209'));
+});
+
+test('Söhbət: ingiliscə "I" rəqəm sayılmır, Roma rəqəmi yenə rədd olunur', () => {
+  const check = answer => checkChat(JSON.stringify(talk(answer)), [], [], 'hello');
+  for (const answer of ["Hello! I'm the assistant, and I can help you.", 'Hello! I am an AI assistant. How may I help you today?', 'I’m here to help you.']) assert.equal(check(answer).talk, answer);
+  for (const answer of ['Salam! I kursda oxuyurlar.', 'Salam, II kurs.', 'I have 5 rules for you.', 'You study in the II year.']) assert.equal(check(answer).reason, 'number');
+});

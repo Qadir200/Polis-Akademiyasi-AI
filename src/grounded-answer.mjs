@@ -151,7 +151,9 @@ export function checkChat(text, records, required, question) {
   if (required.length) return { reason: 'ids' };
   const message = answer.trim();
   if (!message || message.length > 600) return { reason: 'length' };
-  const reason = unsupported(facts(message), '');
+  // In an English reply "I" is a pronoun and "may" a verb, not a Roman numeral and a month.
+  const english = /\b(?:you|your)\b/iu.test(message) && !/[əğışöüç]/iu.test(message.replace(/I/gu, ''));
+  const reason = unsupported(facts(english ? message.replace(/\b(?:I|may)\b/gu, '') : message), '');
   if (reason) return { reason };
   // Without records, a reply about the Academy may only say that the answer is not known.
   if ((kind === 'unknown' || academyTopic.test(normalize(question))) && !admitsGap.test(message)) return { reason: 'topic' };
