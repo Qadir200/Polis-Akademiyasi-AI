@@ -1,13 +1,13 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, Mərhələ MVP-1.1 (AI fasiləsi; tamamlanıb, xarici şərtlər qalır)
+Son yenilənmə: 17.12.2026, Mərhələ MVP-1.2 (dəqiqləşdirici cavab; tamamlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
 | Versiya | MVP-1.0.0 (Git tag: `mvp-1.0.0`). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 225 keçdi, 0 uğursuz (MVP-1.1-dən əvvəl 221) | Test: `npm test`, 17.12.2026, `.env` yüklənmədən |
+| Tam test | 229 keçdi, 0 uğursuz (MVP-1.2-dən əvvəl 225) | Test: `npm test`, 17.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -34,6 +34,7 @@ Son yenilənmə: 17.12.2026, Mərhələ MVP-1.1 (AI fasiləsi; tamamlanıb, xari
 | MVP-0.2: axtarış düzəlişləri, interfeys mətnləri, `START-MVP.bat` | Kod tamamlanıb. Canlı sınaq natamamdır: 10 çağırış limitində 6 sual AI-yə getdi, 3-ü cavablandı, 2-si Gemini-nin 503/timeout xətası ilə qaldı ("maaş", "metro"), 1-də AI uyğun FAQ tapmadı | Test: `mvp0_2.test.mjs` (7 test, saxta provayder); real çağırışlar 16.12.2026 |
 | MVP-1.0: sənədlər, deploy düzəlişləri, portativ paket | Tamamlanıb. Deploy fayllarında tapılıb düzəldilən: açılış yoxlaması server qalxmadan uğursuz olurdu; Caddy vaxt limitləri səhv blokda idi; məzmun rejimi yazılmayanda server demo rejimində açılırdı. Real Linux və Caddy ilə yoxlanmayıb | Test: `mvp1_0.test.mjs` (3 test) |
 | MVP-1.1: AI xətası zamanı davranış | Tamamlanıb, versiya nömrəsi dəyişməyib. Ardıcıl 3 uğursuz cəhddən sonra AI 60 saniyə çağırılmır, sonra bir çağırışla yoxlanır. AI-nin FAQ seçməli olduğu sualda xəta olsa, "məlumat tapa bilmədim" əvəzinə "bir az sonra yenidən yazın" deyilir. Açar, kvota və sorğu xətaları fasilə yaratmır. 17.12.2026 canlı sınaqda 5 sual, 5 Gemini çağırışı: hamısı cavablandı (0,8–7,8 s), xəta olmadı, ona görə fasilənin özü canlı görünməyib | Test: `mvp1_1.test.mjs` (4 test, saxta provayder) |
+| MVP-1.2: dəqiqləşdirici cavab | Tamamlanıb. Ümumi "necə müraciət edim" sualında bot təxmin etmir, AI çağırmır, iki variant göstərir: qəbul (FAQ-031) və yazılı müraciət (FAQ-224). FAQ-224 gizli olsa, əvvəlki "məlumat tapa bilmədim" cavabı verilir | Test: `mvp1_2.test.mjs` (4 test) |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -106,10 +107,11 @@ Kursların müddəti nə qədərdir?
 
 ## Axtarış boşluqları
 
+MVP-1.2-də düzəldilib: "Akademiyaya necə müraciət edim" dəqiqləşdirici cavab alır.
+
 MVP-0.2-də düzəldilib: "rektor" rəisi tapır; "Rusca bölmə var?" FAQ-112-ni tapır; rəsmi telefon və e-poçtu olan FAQ-lar (026, 210, 211, 224, 237, 245) AI-yə gedə bilir.
 
 Qalır:
-- "Akademiyaya necə müraciət edim" hələ cavabsızdır. Axtarış əvvəlcə FAQ-223 və FAQ-238-i verir, FAQ-224 ölçü limitinə sığmır. Sual həm qəbula, həm yazılı müraciətə aid ola bilər.
 - "X barədə təsdiqlənmiş məlumat yoxdur" qeydi real AI ilə yalnız bir dəfə çıxıb və səhv idi ("Rektor kimdir?"). Düzəldilib. 17.12.2026 canlı sınaqda "rektor" sualında qeyd çıxmadı, "metro" sualında düzgün çıxdı.
 - FAQ-144, 160, 182, 186 və 243 hələ AI-yə getmir: mətnlərində filtrin tutduğu başqa ifadələr var.
 

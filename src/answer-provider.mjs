@@ -86,6 +86,10 @@ const aliases = [
   [/^(?!.*\b(?:imtahan|qebul|muraciet|cavab|jurnal|meqale|oxumus)|.*\brus dili\b)(?=.*\brus(?:ca|iya)?\b).*\b(?:bolme|sektor|ders|tehsil|tedris|oxu)/u, 'FAQ-112'],
 ];
 
+// "How do I apply?" with no other detail may mean admission or a written request, so ask instead of guessing.
+const bareRequest = /^(?:bes )?(?:men )?(?:(?:polis )?akademi?ya\w* )?(?:men )?(?:(?:nece )?muraciet (?:ed|et|olun)\w*|muraciet nece (?:ed|olun)\w*)(?: (?:bil[ea]\w*|olar|lazim\w*|mumkun\w*|ist[ea]\w*))?$/u;
+const admissionQuestion = 'Akademiyaya necə daxil olum?';
+
 const partTime = /^qiyabi(?:de|da|ye)?(?: tehsil\w*)?(?: bes)?$/u;
 const durations = [[/^eyani(?:de|da)?(?: tehsil\w*)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-076'],
   [/^qiyabi(?:de|da)?(?: tehsil\w*)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-102'], [/^magistratura(?:da)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-103']];
@@ -198,6 +202,12 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     }
   };
 
+  const clarify = () => {
+    const written = publicRecord('FAQ-224');
+    return written ? { kind: 'clarify', message: 'Hansı müraciəti nəzərdə tutursunuz?\n• Təhsil almaq üçün yazın: “' + admissionQuestion +
+      '”\n• Məktub və ya şikayət üçün yazın: “' + written.question + '”' } : unavailable();
+  };
+
   return {
     blocked: question => blockedKind(question, normalize(question)),
     unavailable,
@@ -208,7 +218,7 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       const q = normalize(question);
       if (question.length > 500 || blockedKind(question, q) || otherYear(question) || exactIndex.has(q)) return;
       const route = findRoute(q, previousId);
-      if (route && byId.has(route[1])) return;
+      if ((route && byId.has(route[1])) || bareRequest.test(q)) return;
       const offered = matches => {
         const floor = Math.max(minScore, (matches[0]?.score ?? 0) - maxGap);
         return matches.filter(item => item.score >= floor).map(item => publicRecord(item.row.id))
@@ -266,6 +276,7 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       }
       const route = findRoute(q, previousId);
       if (route && byId.has(route[1])) return respondTo(q, byId.get(route[1]));
+      if (bareRequest.test(q)) return clarify();
       const input = searchTerms(q);
       if (!enough(input)) return unavailable();
       const matches = rank(input);

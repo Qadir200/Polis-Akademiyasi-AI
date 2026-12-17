@@ -59,7 +59,8 @@ test('Axtarış: rus bölməsi, rektor və ümumi sözlər', t => {
     assert.notEqual(id(question), 'FAQ-112', question);
   }
   assert.equal(id('Rektor kimdir?'), 'FAQ-015');
-  assert.ok(offered('Akademiyaya necə müraciət edim').some(value => ['FAQ-223', 'FAQ-224', 'FAQ-225'].includes(value)));
+  assert.equal(id('Akademiyaya necə müraciət edim'), 'clarify');
+  assert.ok(offered('Akademiyaya müraciəti necə edim').some(value => ['FAQ-223', 'FAQ-224', 'FAQ-225'].includes(value)));
   assert.ok(offered('Qiyabiyə kim müraciət edə bilər?').includes('FAQ-131'));
 });
 

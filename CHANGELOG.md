@@ -4,6 +4,7 @@
 
 - AI xidməti ardıcıl 3 dəfə xəta verəndə 1 dəqiqəlik fasilə edilir, admin paneldə bu görünür.
 - AI xətasına görə cavabsız qalan sualda istifadəçiyə "bir az sonra yenidən yazın" deyilir.
+- "Akademiyaya necə müraciət edim?" kimi ümumi suala bot iki variant təklif edir: qəbul və ya yazılı müraciət.
 
 ## MVP-1.0.0 — 16 dekabr 2026
 
