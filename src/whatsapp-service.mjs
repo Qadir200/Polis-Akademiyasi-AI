@@ -198,7 +198,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
       }
     } else if (!text || text.length > 500) {
       outgoing = 'Zəhmət olmasa, sualınızı 500 simvoladək mətnlə yazın. Şəxsi məlumat və sənəd göndərməyin.';
-    } else if (/^(?:salam|salamlar|menu|movzular|start|basla)$/u.test(normalize(text))) {
+    } else if (/^(?:salam|salamlar|menyu|menu|movzular|start|basla)$/u.test(normalize(text))) {
       outgoing = (previous ? '' : greeting + '\n\n') + 'Mövzu nömrəsini seçin və ya sualınızı yazın.\n' + topicMenu(topics);
       interactive = menu(lang, 'home', topics, (previous ? '' : greeting + '\n\n') +
         'Mövzu seçin və ya sualınızı yazın. Şəxsi məlumat və sənəd göndərməyin.');

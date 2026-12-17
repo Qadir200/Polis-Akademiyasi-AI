@@ -7,7 +7,7 @@ Son yenilənmə: 17.12.2026, Mərhələ MVP-1.2 (dəqiqləşdirici cavab; tamaml
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
 | Versiya | MVP-1.0.0 (Git tag: `mvp-1.0.0`). FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Tam test | 229 keçdi, 0 uğursuz (MVP-1.2-dən əvvəl 225) | Test: `npm test`, 17.12.2026, `.env` yüklənmədən |
+| Tam test | 234 keçdi, 0 uğursuz (brauzer düzəlişlərindən əvvəl 229) | Test: `npm test`, 17.12.2026, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -35,6 +35,7 @@ Son yenilənmə: 17.12.2026, Mərhələ MVP-1.2 (dəqiqləşdirici cavab; tamaml
 | MVP-1.0: sənədlər, deploy düzəlişləri, portativ paket | Tamamlanıb. Deploy fayllarında tapılıb düzəldilən: açılış yoxlaması server qalxmadan uğursuz olurdu; Caddy vaxt limitləri səhv blokda idi; məzmun rejimi yazılmayanda server demo rejimində açılırdı. Real Linux və Caddy ilə yoxlanmayıb | Test: `mvp1_0.test.mjs` (3 test) |
 | MVP-1.1: AI xətası zamanı davranış | Tamamlanıb, versiya nömrəsi dəyişməyib. Ardıcıl 3 uğursuz cəhddən sonra AI 60 saniyə çağırılmır, sonra bir çağırışla yoxlanır. AI-nin FAQ seçməli olduğu sualda xəta olsa, "məlumat tapa bilmədim" əvəzinə "bir az sonra yenidən yazın" deyilir. Açar, kvota və sorğu xətaları fasilə yaratmır. 17.12.2026 canlı sınaqda 5 sual, 5 Gemini çağırışı: hamısı cavablandı (0,8–7,8 s), xəta olmadı, ona görə fasilənin özü canlı görünməyib | Test: `mvp1_1.test.mjs` (4 test, saxta provayder) |
 | MVP-1.2: dəqiqləşdirici cavab | Tamamlanıb. Ümumi "necə müraciət edim" sualında bot təxmin etmir, AI çağırmır, iki variant göstərir: qəbul (FAQ-031) və yazılı müraciət (FAQ-224). FAQ-224 gizli olsa, əvvəlki "məlumat tapa bilmədim" cavabı verilir | Test: `mvp1_2.test.mjs` (4 test) |
+| MVP-1.2 brauzer sınağı | 17.12.2026, commit `0d69ade`, `mvp` rejimi, AI söndürülü, `.env` yüklənmədən, müvəqqəti data qovluğu, headless Chrome. İşləyir: veb çat (mövzular, dəqiq və səhv yazılmış sual, "Bəs qiyabi?", cavabsız sual, FİN/telefon filtri, iki variantlı dəqiqləşdirmə), admin (giriş/çıxış, axtarış, redaktə, təsdiq, arxiv, AI parametrləri, statistika, ehtiyat nüsxə), simulyator (salamlama, rəqəmli menyu, az/en/ru menyular), 375 px və tünd tema. Tapılan problemlər aşağıda "Brauzer sınağının tapıntıları" bölməsindədir, düzəldilməyib | Əl ilə brauzer sınağı |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -114,6 +115,20 @@ MVP-0.2-də düzəldilib: "rektor" rəisi tapır; "Rusca bölmə var?" FAQ-112-n
 Qalır:
 - "X barədə təsdiqlənmiş məlumat yoxdur" qeydi real AI ilə yalnız bir dəfə çıxıb və səhv idi ("Rektor kimdir?"). Düzəldilib. 17.12.2026 canlı sınaqda "rektor" sualında qeyd çıxmadı, "metro" sualında düzgün çıxdı.
 - FAQ-144, 160, 182, 186 və 243 hələ AI-yə getmir: mətnlərində filtrin tutduğu başqa ifadələr var.
+
+## Brauzer sınağının tapıntıları (17.12.2026)
+
+| Problem | Necə təkrarlanır | Ciddilik | Vəziyyət |
+|---|---|---|---|
+| WhatsApp-da "Menyu" əmri işləmir | Salamlama “Menyu” yazmağı deyir, amma yalnız `menu` tanınırdı | Orta | Düzəldilib, test var. Brauzerdə təkrar yoxlanmayıb |
+| Dəqiqləşdirmənin qəbul variantı cavab vermir | FAQ-031 `mvp` rejimində köhnəlib | Orta | Düzəldilib: FAQ-031 göstərilmirsə, həmin sətirdə aktual qəbul məlumatının olmadığı yazılır və elanlar linki verilir. Hər iki hal testlə yoxlanır |
+| Dəqiqləşdirmə əvvəlki mövzunu nəzərə almır, keçmiş zamanı da tutur | Qiyabidən sonra "Bəs necə müraciət edim?"; "Müraciət etdim" | Orta | Düzəldilib: qiyabi (FAQ-102/131) → FAQ-082, qəbul → FAQ-031, başqa mövzuda dəqiqləşdirmə qalır. Yalnız "edim", "edə bilərəm", "etmək olar/istəyirəm", "olunur", "edilir" tutulur |
+| en/ru dilində cavabsız sual şəxsi məlumat xəbərdarlığı alır | "How long is the study?", "Сколько лет учиться?" | Aşağı | Düzəldilib: "təsdiqlənmiş cavab tapılmadı" mətni; `private` xəbərdarlığı qalır; `clarify` sualı dəqiqləşdirməyi xahiş edir |
+| Simulyatorun sürətli düymələri sabitdir | [admin.js:512](public/admin.js#L512): FAQ-001 arxivlənəndə "Akademiya haqqında" düyməsi "tapa bilmədim" verir | Aşağı | İstifadəçinin qərarı ilə toxunulmayıb |
+| Ehtiyat nüsxə mesajı yeri səhv deyir | `POLIS_DATA_DIR` olanda da "Layihə qovluğunda yaradıldı" yazılırdı | Aşağı | Düzəldilib: "Data qovluğunda yaradıldı" |
+| Brauzer konsolunda `favicon.ico` 404 | Çat səhifəsini açmaq | Aşağı | İstifadəçinin qərarı ilə toxunulmayıb |
+
+Qeyd: `POLIS_DATA_DIR` boş qovluğu göstərəndə baza JSON-dan yox, layihədəki `faq-local.sqlite`-dan (yalnız oxuma, `VACUUM INTO`) köçürülür. Sınaq bazası real bazanın surəti idi; real baza dəyişməyib.
 
 ## Qeydlər
 

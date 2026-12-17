@@ -5,7 +5,12 @@ const copy = {
   en: ['Topics', 'Main menu', 'Quick questions', 'Official contact', 'Language', 'Choose a topic or type a question.', 'Official FAQ answer in Azerbaijani', 'Please avoid sharing personal information. For help, use the official contact page.', ['About the Academy','Admissions','Education','Cadet life','Careers','Contact']],
   ru: ['Темы', 'Главное меню', 'Быстрые вопросы', 'Официальные контакты', 'Язык', 'Выберите тему или напишите вопрос.', 'Ответ из официальной базы на азербайджанском', 'Не отправляйте персональные данные. Для уточнения обратитесь по официальным контактам.', ['Об Академии','Поступление','Обучение','Жизнь курсантов','Карьера','Контакты']],
 };
-const languages = [['az','Azərbaycan dili'], ['en','English'], ['ru','Русский']];
+// Replies for en/ru when the Azerbaijani FAQ has no answer to show: [no approved answer, please clarify].
+const missing = {
+  en: ['No approved answer was found. Please see the official contact page.', 'Please make your question more specific. Options (in Azerbaijani):'],
+  ru: ['Подтверждённый ответ не найден. Пожалуйста, посмотрите официальную страницу контактов.', 'Пожалуйста, уточните вопрос. Варианты (на азербайджанском):'],
+};
+const languages =[['az','Azərbaycan dili'], ['en','English'], ['ru','Русский']];
 const aliases = [
   [/^(?:how long (?:is the program|are the studies)|сколько длится обучение)[?!.]*$/iu, 'Tehsil nece ildi?'],
   [/^(?:what about part.time|а заочно)[?!.]*$/iu, 'Bəs qiyabi?'],
@@ -21,7 +26,8 @@ export const routeText = text => aliases.find(([pattern]) => pattern.test(text))
 export const questionId = question => 'q:' + createHash('sha256').update(question).digest('hex').slice(0, 24);
 export const labelAnswer = (lang, body, kind) => lang === 'az' ? body
   : ['answer','multiple'].includes(kind) ? copy[lang][6] + '\n\n' + body
-    : copy[lang][7] + '\n' + contactUrl;
+    : kind === 'clarify' ? missing[lang][1] + '\n\n' + body
+      : (kind === 'private' ? copy[lang][7] : missing[lang][0]) + '\n' + contactUrl;
 export const contact = lang => copy[lang][3] + '\n' + contactUrl;
 export function menu(lang, view, topics, text, questions = []) {
   const [button, home, popular, help, language, prompt] = copy[lang];

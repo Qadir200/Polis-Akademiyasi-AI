@@ -87,8 +87,10 @@ const aliases = [
 ];
 
 // "How do I apply?" with no other detail may mean admission or a written request, so ask instead of guessing.
-const bareRequest = /^(?:bes )?(?:men )?(?:(?:polis )?akademi?ya\w* )?(?:men )?(?:(?:nece )?muraciet (?:ed|et|olun)\w*|muraciet nece (?:ed|olun)\w*)(?: (?:bil[ea]\w*|olar|lazim\w*|mumkun\w*|ist[ea]\w*))?$/u;
+// Only question and intent forms: "müraciət etdim" (past) is not a request for directions.
+const bareRequest = /^(?:bes )?(?:men )?(?:(?:polis )?akademi?ya\w* )?(?:men )?(?:nece )?muraciet (?:nece )?(?:edim|ede bilerem|etmek (?:olar|isteyirem)|olunur|edilir)$/u;
 const admissionQuestion = 'Akademiyaya necə daxil olum?';
+const partTimeTopics = new Set(['FAQ-102', 'FAQ-131']);
 
 const partTime = /^qiyabi(?:de|da|ye)?(?: tehsil\w*)?(?: bes)?$/u;
 const durations = [[/^eyani(?:de|da)?(?: tehsil\w*)?(?: (?:bes|nece il\w*))?$/u, 'FAQ-076'],
@@ -202,10 +204,18 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     }
   };
 
-  const clarify = () => {
+  const clarify = (q, previousId) => {
+    // After a part-time or admission topic the request is about that topic, so answer it instead of asking.
+    const previous = byId.get(previousId);
+    if (previous && partTimeTopics.has(previous.id) && byId.has('FAQ-082')) return respondTo(q, byId.get('FAQ-082'));
+    if (previous && isAdmission(previous) && byId.has('FAQ-031')) return respondTo(q, byId.get('FAQ-031'));
     const written = publicRecord('FAQ-224');
-    return written ? { kind: 'clarify', message: 'Hansı müraciəti nəzərdə tutursunuz?\n• Təhsil almaq üçün yazın: “' + admissionQuestion +
-      '”\n• Məktub və ya şikayət üçün yazın: “' + written.question + '”' } : unavailable();
+    if (!written) return unavailable();
+    const admission = byId.has('FAQ-031') && respond(byId.get('FAQ-031')).kind === 'answer'
+      ? 'Təhsil almaq üçün yazın: “' + admissionQuestion + '”'
+      : 'Təhsil almaq üçün: hazırda aktual qəbul məlumatı yoxdur, elanlara baxın: https://www.pa.edu.az/?/az/announces/';
+    return { kind: 'clarify', message: 'Hansı müraciəti nəzərdə tutursunuz?\n• ' + admission +
+      '\n• Məktub və ya şikayət üçün yazın: “' + written.question + '”' };
   };
 
   return {
@@ -276,7 +286,7 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       }
       const route = findRoute(q, previousId);
       if (route && byId.has(route[1])) return respondTo(q, byId.get(route[1]));
-      if (bareRequest.test(q)) return clarify();
+      if (bareRequest.test(q)) return clarify(q, previousId);
       const input = searchTerms(q);
       if (!enough(input)) return unavailable();
       const matches = rank(input);

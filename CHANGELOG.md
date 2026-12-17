@@ -5,6 +5,9 @@
 - AI xidməti ardıcıl 3 dəfə xəta verəndə 1 dəqiqəlik fasilə edilir, admin paneldə bu görünür.
 - AI xətasına görə cavabsız qalan sualda istifadəçiyə "bir az sonra yenidən yazın" deyilir.
 - "Akademiyaya necə müraciət edim?" kimi ümumi suala bot iki variant təklif edir: qəbul və ya yazılı müraciət.
+  Qiyabi və ya qəbul mövzusundan sonra birbaşa həmin mövzunun cavabı verilir; aktual qəbul məlumatı yoxdursa, elanlar linki göstərilir.
+- WhatsApp-da “Menyu” yazanda mövzular açılır. İngilis və rus dilində cavab tapılmayanda şəxsi məlumat xəbərdarlığı əvəzinə uyğun mətn çıxır.
+- Admin paneldə ehtiyat nüsxə mesajı "Data qovluğunda yaradıldı" yazır.
 
 ## MVP-1.0.0 — 16 dekabr 2026
 

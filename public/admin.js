@@ -600,7 +600,7 @@ function render(next, row) {
     el('p', 'Baza reviziyası · ' + data.revision, card);
     button(card, 'SQLite ehtiyat nüsxəsi yarat', () => run(async () => {
       const result = await api('backup', {});
-      notice('Layihə qovluğunda yaradıldı · ' + result.filename);
+      notice('Data qovluğunda yaradıldı · ' + result.filename);
     }));
   } else if (next === 'whatsapp') whatsappSettings();
 }
