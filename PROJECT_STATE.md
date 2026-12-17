@@ -7,7 +7,7 @@ Son yenilənmə: 17.12.2026, buraxılış MVP-1.3.1 (paket yığılıb və yoxla
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
 | Versiya | MVP-1.3.1 (Git tag: `mvp-1.3.1`, commit `f817e33`). Əvvəlki: `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.3.1.zip`, 6 983,719 bayt, SHA-256 `189dfe149dde67feebf1d834295a38c511a4bc1961de4c7e89b3644fab175498` | Paket yoxlaması, 17.12.2026 |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.3.1.zip`, 6 983 719 bayt, SHA-256 `189dfe149dde67feebf1d834295a38c511a4bc1961de4c7e89b3644fab175498` | Paket yoxlaması, 17.12.2026 |
 | Tam test | 249 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `f817e33`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
