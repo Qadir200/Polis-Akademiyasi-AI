@@ -92,6 +92,10 @@ export function createHybridAI(store, local, {
       const current = settings();
       return current.enabled && ['grounded', 'chat'].includes(current.answerMode);
     },
+    chat() {
+      const current = settings();
+      return current.enabled && current.answerMode === 'chat';
+    },
     admin() {
       const current = settings();
       return { settings: current, connection: availability(current), usage: store.aiUsage(date()),

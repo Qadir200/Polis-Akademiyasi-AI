@@ -36,7 +36,7 @@ export function blockedEvidence({ question, answer }) {
 }
 const stop = new Set('polis akademiya akademya akademiyasi akademiyasina akademiyasinda akademiyanin akademiyaya akademiyada ne nece nedir neye hansi harada neceye necedir varmi var olar ucun uzre ile ve ya bir bu da de haqqinda melumat verin isteyirem bilmek men zehmet olmasa xahis edirem bildirin bildirmeyinizi deyin yazin barede danis danisin deye bilersen bilersiniz bilirsen bilirsiniz ver'.split(' '));
 // Words that carry no topic. They are dropped only when looking for candidates, never for a certain local match.
-const generic = /^(?:edim|edirem|ede|bil[ea]r\w*|lazim\w*|mumkun\w*)$/u;
+const generic = /^(?:edim|edirem|ede|bil[ea]r\w*|lazim\w*|mumkun\w*|proses\w*|bagli|komek\w*|el[ei]ye)$/u;
 const stem = word => word.replace(/^(.{4,}?)(?:lar|ler)(?:i|in|de|da|den|dan)?$/u, '$1')
   .replace(/^(.{4,}?)(?:lidir|lidir|dir|dur|dan|den|nin|nin|na|ne|da|de|in|un|i|u)$/u, '$1');
 // Everyday words for the same topic. Opposites such as "pulsuz" and "ödənişli" share a topic, so a reply must not say yes or no.

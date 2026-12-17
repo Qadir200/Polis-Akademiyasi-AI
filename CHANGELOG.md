@@ -1,5 +1,10 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.3.1 — 17 dekabr 2026
+
+- Söhbət rejimində simulyator və WhatsApp-da "salam"a AI cavab verir. Mövzu menyusu "menyu" yazanda və ya AI cavabı alınmayanda açılır.
+- "Qəbul prosesi ilə bağlı necə kömək edə bilərsiniz" kimi ümumi suallarda uyğun FAQ-lar tapılır və AI onlara əsasən cavab yazır.
+
 ## MVP-1.3.0 — 17 dekabr 2026
 
 - Yeni "Söhbət" cavab rejimi (admin paneldən seçilir, standart deyil): salamlaşma və ümumi mesajlar da daxil, AI cavab yazır. Akademiya haqqında faktlar yalnız FAQ-dan gəlir, rədd edilən cavab bir dəfə təkrarlanır.

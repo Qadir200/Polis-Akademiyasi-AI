@@ -131,5 +131,31 @@ test('Söhbət: simulyatorda AI cavabı kimi görünür, salam təkrarlanmır; a
   assert.equal(reply.text, 'Yaxşıyam, təşəkkür edirəm!');
   assert.equal(reply.mockMode, 'GROUNDED_AI');
   assert.equal(reply.outcome, 'navigation');
+  // "Salam" is answered by the AI too; the menu stays behind "menyu".
+  const hello = await service.simulate('owner', { text: 'Salam' });
+  assert.equal(hello.text, 'Yaxşıyam, təşəkkür edirəm!');
+  assert.equal(hello.mockMode, 'GROUNDED_AI');
+  assert.match((await service.simulate('owner', { text: 'menyu' })).text, /Mövzu nömrəsini seçin/u);
   assert.match(readFileSync(new URL('../public/admin.js', import.meta.url), 'utf8'), /chat: 'Söhbət/u);
+});
+
+test('Söhbət: "salam" AI alınmayanda və digər rejimdə menyu açır', async t => {
+  for (const mode of ['chat', 'grounded']) {
+    const { ai, calls, local, store } = setup(t, () => { throw Object.assign(new Error('x'), { status: 400 }); }, { mode });
+    const service = createWhatsappService(store, { local, provider: ai, env: {}, mvp: true });
+    t.after(() => service.stop());
+    const reply = await service.simulate('editor', { text: 'salam' });
+    assert.match(reply.text, /Mövzu nömrəsini seçin/u);
+    assert.equal(reply.mockMode, 'LOCAL_FAQ');
+    assert.equal(calls.length, mode === 'chat' ? 1 : 0);
+  }
+});
+
+test('Ümumi sözlər qəbul sualının FAQ-larını gizlətmir', async t => {
+  const { ai, calls } = setup(t, ({ faqs }) => faq(faqs.slice(0, 1)));
+  await ai.answer('qebul prosesi ile bagli nece komeklik eliye bilersiniz');
+  const ids = calls[0].faqs.map(row => row.id);
+  await ai.answer('qebul haqqinda melumat');
+  assert.ok(ids.length);
+  assert.deepEqual(ids, calls[1].faqs.map(row => row.id));
 });

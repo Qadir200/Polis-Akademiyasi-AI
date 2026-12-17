@@ -79,6 +79,7 @@ function createSimulationEngine(local, provider) {
   const mock = createMockEngine(local, false);
   return {
     ...mock,
+    chat: () => Boolean(provider?.chat?.()),
     async answer(question, previousId) {
       if (!provider?.grounded?.()) return mock.answer(question, previousId);
       const result = await provider.answer(question, previousId, { record: false });
@@ -175,7 +176,13 @@ export function createWhatsappService(store, { provider, local, env = process.en
     const lang = locale(choice?.startsWith('lang:') ? choice.slice(5) : text ?? '', previous?.lang);
     const questions = topics.flatMap(topic => topic.questions);
     let outgoing, interactive, result, nextId = previous?.id;
-    if (choice === 'contact' || /^(?:contact|əlaqə|контакты)$/iu.test(text ?? '')) {
+    // In chat mode the AI returns a greeting. If it cannot, the greeting opens the menu as in the other modes.
+    const greeted = !choice && /^(?:salam|salamlar)$/u.test(normalize(text ?? '')) && engine.chat?.()
+      ? await engine.answer(text, previous?.id) : undefined;
+    if (greeted?.kind === 'talk') {
+      result = greeted;
+      outgoing = labelAnswer(lang, renderAnswer(result), result.kind);
+    } else if (choice === 'contact' || /^(?:contact|əlaqə|контакты)$/iu.test(text ?? '')) {
       outgoing = contact(lang);
     } else if (choice === 'lang') {
       interactive = menu(lang, 'lang', topics);
