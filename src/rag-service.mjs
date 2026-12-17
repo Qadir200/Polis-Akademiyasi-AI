@@ -7,7 +7,7 @@ export function readModelConfig() {
   const config = JSON.parse(readFileSync(new URL('../config/model-config.json', import.meta.url), 'utf8'));
   if (!Number.isInteger(config.evidenceLimit) || config.evidenceLimit < 1 || config.evidenceLimit > 8 ||
       !Number.isInteger(config.evidenceCharacters) || config.evidenceCharacters < 1 || config.evidenceCharacters > 8000 ||
-      !Number.isSafeInteger(config.maxInputTokens) || config.maxInputTokens < 128 || config.maxInputTokens > 10000 ||
+      !Number.isSafeInteger(config.maxInputTokens) || config.maxInputTokens < 128 || config.maxInputTokens > 20000 ||
       !Number.isSafeInteger(config.maxApiAttemptsPerMinute) || config.maxApiAttemptsPerMinute < 1 ||
       config.maxApiAttemptsPerMinute > 120 ||
       !config.models || !config.gemini?.models ||
@@ -41,10 +41,16 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     const fragments = local.blocked(question) || local.isExact(question) ? [question] : splitQuestions(question);
     const parts = fragments.length >= 2 && fragments.length <= 4 ? fragments : [question];
     let context = previousId;
-    const groups = [], suggestions = [];
+    const groups = [], suggestions = [], hints = [];
     const answers = parts.map(part => {
       const result = local.answer(part, context);
-      if (candidates && result.kind !== 'answer') {
+      // In chat mode only the record's own wording is certain; any other match is a hint for the AI.
+      const hint = chat && candidates && result.kind === 'answer' && !local.isExact(part) &&
+        !local.followsUp(part, context) && local.publicRecord(result.id);
+      if (hint) {
+        hints.push(result.id);
+        groups.push([hint]);
+      } else if (candidates && result.kind !== 'answer') {
         groups.push(result.kind === 'unavailable' ? local.candidates(part, context, config.evidenceLimit) : undefined);
       }
       suggestions.push(result.kind === 'unavailable' ? local.suggestions(part, context) : []);
@@ -74,10 +80,11 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     let offered;
     // Chat mode also sends certain matches, exact ones included, and messages that match no record at all.
     if (groups.every(Boolean) && (chat || groups.some(group => group.length))) {
-      const known = matched.map(id => local.publicRecord(id));
+      const required = [...new Set(matched)].filter(id => !hints.includes(id));
+      const known = required.map(id => local.publicRecord(id));
       if (known.every(record => record && !blockedEvidence(record))) {
         const queue = Array.from({ length: config.evidenceLimit }, (_, i) => groups.map(group => group[i])).flat().filter(Boolean);
-        offered = { required: [...new Set(matched)], groups: groups.map(group => group.map(record => record.id)),
+        offered = { required, hints, groups: groups.map(group => group.map(record => record.id)),
           records: [...new Map([...known, ...queue].map(record => [record.id, record])).values()] };
       }
     }

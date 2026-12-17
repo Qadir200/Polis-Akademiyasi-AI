@@ -241,11 +241,71 @@ test('FAQ seçimi: uyğun FAQ yoxdursa, aidiyyətsiz qeyd göndərilmir; səhv s
     const { ai, calls } = setup(t, ({ faqs }) => faq(faqs.slice(0, 1)), { choose: () => bad });
     await ai.answer('yataqxana barədə danış');
     assert.equal(calls[0].faqs[0].id, 'FAQ-146');
-    assert.equal(ai.admin().usage.modes.CHOICE_FAILED, 1);
+    assert.equal(ai.admin().usage.modes.CHOICE_FAILED, 2);
   }
 });
 
 test('FAQ seçimi: cavab alınmasa, seçilmiş FAQ sualları təklif olunur', async t => {
   const { ai } = setup(t, () => { throw Object.assign(new Error('x'), { status: 503 }); }, { choose: () => ({ ids: ['177', '146'] }) });
   assert.match((await ai.answer('akademiyanin ustunlukleri nelerdir')).message, /Bunlardan birini[^]*işlə təmin[^]*yataqxana/u);
+});
+
+// Gives a record another topic, as an administrator would.
+function retopic(store, id, fields) {
+  const row = store.snapshot().faqs.find(item => item.id === 'FAQ-001');
+  const input = { ...row, id, alternative_questions: [], ...fields };
+  if (store.snapshot().faqs.some(item => item.id === id)) store.edit(id, input); else store.add(input);
+  store.approve(id);
+}
+
+test('FAQ dəyişəndə: yeni, dəyişmiş və arxivlənmiş FAQ növbəti sualda nəzərə alınır', async t => {
+  const { ai, calls, choices, store } = setup(t, ({ faqs }) => faqs.length ? faq(faqs.slice(0, 1)) : unknown('Bu barədə təsdiqlənmiş məlumatım yoxdur.'),
+    { choose: ({ list }) => ({ ids: /^246 /mu.test(list) ? ['246'] : [] }) });
+  retopic(store, 'FAQ-246', { question: 'Akademiyada hovuz varmı?', keywords: ['hovuz'], answer: 'Akademiyada hovuz var.' });
+  assert.match((await ai.answer('uzmek olar orda')).message, /hovuz var/u);
+  retopic(store, 'FAQ-246', { question: 'Akademiyada futbol meydançası varmı?', keywords: ['futbol'], answer: 'Akademiyada futbol meydançası var.' });
+  assert.match((await ai.answer('uzmek olar orda')).message, /futbol meydançası/u);
+  store.archive('FAQ-246');
+  await ai.answer('uzmek olar orda');
+  assert.doesNotMatch(choices.at(-1).list, /^246 /mu);
+  assert.deepEqual(calls.at(-1).faqs, []);
+});
+
+test('FAQ dəyişəndə: sabit qayda mövzusu dəyişmiş FAQ-a aparmır', async t => {
+  const question = 'Akademiya hansı ildə təsis olunub?';
+  const { ai, calls, local, store } = setup(t, () => unknown('Bu barədə təsdiqlənmiş məlumatım yoxdur.'), { choose: () => ({ ids: [] }) });
+  assert.equal(local.answer(question).id, 'FAQ-001');
+  // The AI found nothing, but the local match is still right.
+  assert.equal((await ai.answer(question)).id, 'FAQ-001');
+  retopic(store, 'FAQ-001', { question: 'Akademiyanın muzeyi varmı?', keywords: ['muzey'], answer: 'Akademiyanın muzeyi var.' });
+  assert.notEqual(local.answer(question).id, 'FAQ-001');
+  const reply = await ai.answer(question);
+  assert.equal(reply.kind, 'unavailable');
+  assert.ok(calls.at(-1).faqs.every(row => row.id !== 'FAQ-001'));
+});
+
+test('FAQ seçimi: lokal uyğunluq AI üçün yalnız ipucudur, məcburi deyil', async t => {
+  const { ai, calls, choices } = setup(t, ({ faqs }) => faq(faqs.filter(row => row.id === 'FAQ-124')), { choose: () => ({ ids: ['124'] }) });
+  const reply = await ai.answer('Teqaud verilir?');
+  assert.equal(choices.length, 1);
+  assert.deepEqual(calls[0].faqs.map(row => row.id), ['FAQ-077', 'FAQ-124']);
+  assert.equal(reply.id, 'FAQ-124');
+});
+
+test('FAQ seçimi: davam sualı mövzusunu saxlayır və seçim tələb etmir', async t => {
+  const { ai, calls, choices } = setup(t, ({ faqs }) => faq(faqs), { choose: () => ({ ids: ['108'] }) });
+  assert.equal((await ai.answer('Bəs qiyabi?', 'FAQ-076')).id, 'FAQ-102');
+  assert.equal(choices.length, 0);
+  assert.deepEqual(calls[0].faqs.map(row => row.id), ['FAQ-102']);
+});
+
+test('FAQ seçimi: alınmasa bir dəfə təkrarlanır, yenə alınmasa "məlumat yoxdur" deyilmir', async t => {
+  const overloaded = () => { throw Object.assign(new Error('x'), { status: 503 }); };
+  const gap = () => unknown('Bu barədə təsdiqlənmiş məlumatım yoxdur.');
+  const second = setup(t, ({ faqs }) => faqs.length ? faq(faqs) : gap(), { choose: (input, n) => n === 1 ? overloaded() : { ids: ['164'] } });
+  assert.equal((await second.ai.answer('uzmek olar orda')).id, 'FAQ-164');
+  assert.equal(second.choices.length, 2);
+  const failed = setup(t, gap, { choose: overloaded });
+  assert.match((await failed.ai.answer('uzmek olar orda')).message, /Bir az sonra/u);
+  assert.equal(failed.choices.length, 2);
 });

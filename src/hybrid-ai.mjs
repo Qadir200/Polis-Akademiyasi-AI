@@ -153,10 +153,15 @@ export function createHybridAI(store, local, {
     while (sizeOf(payload) > config.maxInputTokens && listed.length > 1) { listed.pop(); payload = makePayload(); }
     const size = sizeOf(payload);
     if (size > config.maxInputTokens) return;
-    const reply = await call(payload, size, current, { timeoutMs: chooseTimeoutMs });
-    const chosen = reply.text === undefined ? undefined : checkChoice(reply.text, listed);
-    if (!reply.refused) store.countAi(!chosen ? 'CHOICE_FAILED' : chosen.length ? 'CHOICE_MADE' : 'CHOICE_NONE');
-    return chosen;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const reply = await call(payload, size, current, { timeoutMs: chooseTimeoutMs });
+      if (reply.refused) return;
+      const chosen = reply.text === undefined ? undefined : checkChoice(reply.text, listed);
+      store.countAi(!chosen ? 'CHOICE_FAILED' : chosen.length ? 'CHOICE_MADE' : 'CHOICE_NONE');
+      if (chosen) return chosen;
+      if (paused() || (reply.error && !retryable(reply.error))) return;
+      if (reply.error?.status >= 500) await wait(1500);
+    }
   }
 
   return {
@@ -204,19 +209,22 @@ export function createHybridAI(store, local, {
         if (cache.size >= 128) cache.delete(cache.keys().next().value);
         cache.set(key, value);
       };
+      let searched = true;
       // Local search compares words only. When it is not certain, the AI looks for the meaning among all questions.
       if (chat && offered.groups.length && !isCourtesy(question)) {
         const key = 'choice:' + digest;
         const chosen = cache.get(key) ?? await choose(question, masked, modelId, current);
+        searched = Boolean(chosen);
         if (chosen) {
           remember(key, chosen);
           const known = offered.records.filter(record => offered.required.includes(record.id));
           // Nothing fits by meaning: keep only local matches that are close enough to show to a person.
+          const hints = offered.records.filter(record => offered.hints.includes(record.id));
           const near = chosen.length ? chosen : plan.suggestions.some(list => list.length) ? offered.records : [];
-          offered = { required: offered.required, groups: offered.groups.map(() => near.map(record => record.id)),
-            records: [...new Map([...known, ...near].map(record => [record.id, record])).values()] };
+          offered = { ...offered, groups: offered.groups.map(() => near.map(record => record.id)),
+            records: [...new Map([...known, ...hints, ...near].map(record => [record.id, record])).values()] };
           const named = chosen.filter(local.answersItself).slice(0, 3).map(record => record.question);
-          if (named.length && plan.answers.length === 1) plan = { ...plan, suggestions: [named] };
+          if (named.length && plan.answers.length === 1 && plan.answers[0].kind !== 'answer') plan = { ...plan, suggestions: [named] };
         }
       }
       const matched = offered ? [] : plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
@@ -285,7 +293,7 @@ export function createHybridAI(store, local, {
             if (offered && (!chat || (checked.answer && offered.groups.some(group => group.length)))) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
             selected = { output: checked, mode: model.mode };
             // Small talk is written anew each time.
-            if (!checked.talk) remember(cacheKey, selected);
+            if (!checked.talk && (searched || !checked.unknown)) remember(cacheKey, selected);
             break;
           }
           const output = validOutput(reply.text, matched.length);
@@ -318,6 +326,11 @@ export function createHybridAI(store, local, {
         // Small talk has no source and is not a question without an answer.
         if (selected.output.talk) return finish(selected.mode, [{ kind: 'talk', message: selected.output.talk,
           ...(previousId ? { topicId: previousId } : {}) }], { ...plan, answers: [], related: [] });
+        // A close local match is better than no answer.
+        if (selected.output.unknown && plan.answers.every(item => item.kind === 'answer')) return finish();
+        // Without a search among the questions nobody knows whether the information exists.
+        if (selected.output.unknown && !searched) return finish(undefined, local.suggest(plan).map((item, i) => item.kind === 'unavailable' &&
+          !plan.suggestions[i].length ? { ...item, message: busyMessage } : item));
         if (selected.output.unknown) return finish(selected.mode, [{ ...local.unavailable(), message: selected.output.unknown }],
           { ...plan, answers: [{ kind: 'unavailable' }], related: [] });
         const { ids } = selected.output;

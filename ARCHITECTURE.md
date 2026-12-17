@@ -36,7 +36,8 @@ AI yalnız bu şərtlər birlikdə ödənəndə çağırılır: admin paneldə A
 `grounded` ilə eyni yoldur, fərqləri:
 
 - Dəqiq FAQ sualları və heç bir FAQ-ya uyğun gəlməyən mesajlar da AI-yə gedir. Şəxsi, məhdud, köhnəlmiş və gizli məzmun əvvəlki kimi lokal cavablanır.
-- Lokal axtarış əmin deyilsə, əvvəlcə ayrıca çağırışla AI göstərilə bilən bütün FAQ suallarının siyahısından (nömrə və sual, cavab mətni yox) ən çoxu 5-ni seçir. Siyahı 10000 limitinə sığmasa, sözcə ən uzaq suallar çıxarılır. Seçim alınmasa, lokal namizədlər işləyir. Sayğaclar: `CHOICE_MADE`, `CHOICE_NONE`, `CHOICE_FAILED`.
+- Mesaj FAQ sualının eynisi, salamlaşma və ya davam sualı deyilsə, əvvəlcə ayrıca çağırışla AI göstərilə bilən bütün FAQ suallarının siyahısından (nömrə və sual, cavab mətni yox) ən çoxu 5-ni seçir. Siyahı 20000 limitinə sığmasa, sözcə ən uzaq suallar çıxarılır. Lokal uyğunluq AI üçün ipucudur. Seçim bir dəfə təkrarlanır, yenə alınmasa, lokal namizədlər işləyir. Sayğaclar: `CHOICE_MADE`, `CHOICE_NONE`, `CHOICE_FAILED`.
+- `answer-provider.mjs`-dəki sabit FAQ nömrələri yalnız FAQ-ın sualı `data/FAQ_MASTER.json`-dakı ilə eyni qalanda işləyir.
 - AI `kind` seçir: `faq` (qeydlərə əsasən, `checkGrounded` yoxlayır), `talk` (ümumi söhbət) və ya `unknown` (bazada cavab yoxdur). `checkChat` son ikisində rəqəm, link və Akademiya haqqında əsassız iddianı rədd edir. Bu, söz əsaslı yoxlamadır, mənanı tam tutmur.
 - Buraxılmış tədris ilini sistem cavaba əlavə edir. Rədd edilən cavab bir dəfə təkrarlanır.
 - Simulyatorda və real WhatsApp-da "salam" da AI-yə gedir; AI alınmasa, mövzu menyusu açılır.

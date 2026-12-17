@@ -1,7 +1,7 @@
 {
   "evidenceLimit": 4,
   "evidenceCharacters": 3200,
-  "maxInputTokens": 10000,
+  "maxInputTokens": 20000,
   "maxApiAttemptsPerMinute": 20,
   "defaults": {
     "enabled": false,

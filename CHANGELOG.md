@@ -1,5 +1,12 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.5.1 — 17 dekabr 2026
+
+- Söhbət rejimində FAQ-ı sabit qayda yox, AI seçir. Yalnız FAQ sualının eynisi və "Bəs qiyabi?" kimi davam sualı birbaşa tanınır.
+- Koddakı sabit FAQ nömrəsi yalnız həmin FAQ-ın sualı dəyişməyibsə işləyir.
+- FAQ seçimi alınmasa, bir dəfə təkrarlanır; yenə alınmasa, bot "məlumat yoxdur" demir.
+- Sorğunun ölçü limiti 20000-dir.
+
 ## MVP-1.5.0 — 17 dekabr 2026
 
 - Söhbət rejimində FAQ-ları AI mənaya görə özü seçir: əvvəl göstərilə bilən FAQ suallarının siyahısından ən çoxu 5-ni seçir, sonra onlara əsasən cavab yazır. Dəqiq tanınan sualda və salamlaşmada bu addım yoxdur.

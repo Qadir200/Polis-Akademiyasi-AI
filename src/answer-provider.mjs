@@ -1,4 +1,4 @@
-import { academicYear, bakuDate, contentPolicy, heldById, officialUrl, publicationState } from './faq-repository.mjs';
+import { academicYear, bakuDate, contentPolicy, heldById, officialUrl, openFaqRepository, publicationState } from './faq-repository.mjs';
 
 export function normalize(value) {
   return value.normalize('NFKC').replace(/\p{Cf}/gu, '').toLocaleLowerCase('az').replace(/[əıöüğçş]/gu, char => ({
@@ -73,6 +73,7 @@ function similarity(left, right) {
   return 0.76 * match(left, right) + 0.24 * match(right, left);
 }
 
+const seedQuestions = new Map(openFaqRepository().faqs.map(row => [row.id, normalize(row.question)]));
 // These expressions route variants to existing FAQ IDs, including withheld records.
 const aliases = [
   [/^(?:polis )?akademiya\w* (?:nece gir[eai]|nece daxil ol[aum]|nece qebul ol[aum])\w*(?: bile\w*)?$/u, 'FAQ-031'],
@@ -202,12 +203,18 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     return cache.get(row.id);
   };
 
-  function findRoute(q, previousId) {
+  // A fixed route or ID holds only while the record keeps the question it was written for.
+  const keepsTopic = id => byId.has(id) && normalize(byId.get(id).question) === seedQuestions.get(id);
+
+  function contextualRoutes(previousId) {
     const previous = byId.get(previousId);
-    const contextual = !previous ? [] : isAdmission(previous) ? [[partTime, 'FAQ-131']]
+    return !previous ? [] : isAdmission(previous) ? [[partTime, 'FAQ-131']]
       : state(previous) === 'public' ? followups[previousId] ?? [] : [];
+  }
+  function findRoute(q, previousId) {
+    const contextual = contextualRoutes(previousId);
     // Without a related topic, a bare "qiyabi" means the length of part-time study.
-    return [...contextual, ...aliases, [partTime, 'FAQ-102']].find(([pattern]) => pattern.test(q.replace(/^bes /u, '')));
+    return [...contextual, ...aliases, [partTime, 'FAQ-102']].find(([pattern, id]) => keepsTopic(id) && pattern.test(q.replace(/^bes /u, '')));
   }
   const respondTo = (q, row) => {
     const result = answer(row);
@@ -223,11 +230,11 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
   const clarify = (q, previousId) => {
     // After a part-time or admission topic the request is about that topic, so answer it instead of asking.
     const previous = byId.get(previousId);
-    if (previous && partTimeTopics.has(previous.id) && byId.has('FAQ-082')) return respondTo(q, byId.get('FAQ-082'));
-    if (previous && isAdmission(previous) && byId.has('FAQ-031')) return respondTo(q, byId.get('FAQ-031'));
-    const written = publicRecord('FAQ-224');
+    if (previous && partTimeTopics.has(previous.id) && keepsTopic('FAQ-082')) return respondTo(q, byId.get('FAQ-082'));
+    if (previous && isAdmission(previous) && keepsTopic('FAQ-031')) return respondTo(q, byId.get('FAQ-031'));
+    const written = keepsTopic('FAQ-224') && publicRecord('FAQ-224');
     if (!written) return unavailable();
-    const admission = byId.has('FAQ-031') && respond(byId.get('FAQ-031')).kind === 'answer'
+    const admission = keepsTopic('FAQ-031') && respond(byId.get('FAQ-031')).kind === 'answer'
       ? 'Təhsil almaq üçün yazın: “' + admissionQuestion + '”'
       : 'Təhsil almaq üçün: hazırda aktual qəbul məlumatı yoxdur, elanlara baxın: https://www.pa.edu.az/?/az/announces/';
     return { kind: 'clarify', message: 'Hansı müraciəti nəzərdə tutursunuz?\n• ' + admission +
@@ -239,6 +246,11 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     unavailable,
     isExact: question => exactIndex.has(normalize(question)),
     publicRecord,
+    // "Bəs qiyabi?" makes sense only with the previous topic, which is never sent to the AI.
+    followsUp(question, previousId) {
+      const q = normalize(question).replace(/^bes /u, '');
+      return contextualRoutes(previousId).some(([pattern, id]) => keepsTopic(id) && pattern.test(q));
+    },
     // Visible records near a question the local search could not settle; undefined when it was settled or refused.
     candidates(question, previousId, limit, min = minScore) {
       const q = normalize(question);
