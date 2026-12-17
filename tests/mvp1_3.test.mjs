@@ -12,19 +12,25 @@ const talk = answer => ({ kind: 'talk', answer, faq_ids: [], missing: '' });
 const unknown = answer => ({ kind: 'unknown', answer, faq_ids: [], missing: '' });
 const faq = (rows, answer = rows.map(row => row.answer).join(' ')) => ({ kind: 'faq', answer, faq_ids: rows.map(row => row.id), missing: '' });
 
-function setup(t, respond, { mode = 'chat', clock } = {}) {
+function setup(t, respond, { mode = 'chat', clock, choose } = {}) {
   const store = openFaqStore({ memory: true });
   t.after(() => store.close());
   const local = createRagService(store, { date, mvp: true });
-  const calls = [];
+  const calls = [], choices = [];
   const ai = createHybridAI(store, local, { date, ...(clock ? { clock } : {}), wait: async () => {}, env: { POLIS_AI_PROVIDER: 'gemini', POLIS_GEMINI_AUTHORIZED: '1' },
     provider: async payload => {
       const input = JSON.parse(payload.input);
+      if (input.list) {
+        // Without a "choose" fake the record choice fails and the local matches are used.
+        choices.push({ payload, ...input });
+        if (!choose) throw Object.assign(new Error('x'), { status: 400 });
+        return { status: 'completed', usage: { input_tokens: 3000, output_tokens: 20 }, output_text: JSON.stringify(choose(input, choices.length)) };
+      }
       calls.push({ payload, ...input });
       return { status: 'completed', usage: { input_tokens: 700, output_tokens: 80 }, output_text: JSON.stringify(respond(input, calls.length)) };
     } });
   ai.configure({ ...ai.admin().settings, enabled: true, answerMode: mode });
-  return { ai, calls, local, store };
+  return { ai, calls, choices, local, store };
 }
 
 test('Söhbət: salamlaşmaya AI cavab verir, mənbə yoxdur və cavabsız sual sayılmır', async t => {
@@ -194,4 +200,52 @@ test('AI işləməyəndə səhv yazılmış mövzu üçün də yaxın FAQ sualla
   for (const question of ['magistratur haqqinda melumat var yoxsa nece', 'magistratura demek isdedim']) {
     assert.match((await ai.answer(question)).message, /Bunlardan birini[^]*Magistratura/u, question);
   }
+});
+
+test('FAQ seçimi: AI FAQ-ları mənaya görə seçir, cavab yalnız onlara əsaslanır', async t => {
+  const { ai, calls, choices } = setup(t, ({ faqs }) => faq(faqs), { choose: () => ({ ids: ['077', 'FAQ-177'] }) });
+  const reply = await ai.answer('akademiyanin ustunlukleri nelerdir');
+  assert.equal(reply.kind, 'answer');
+  assert.deepEqual(calls[0].faqs.map(row => row.id), ['FAQ-077', 'FAQ-177']);
+  // The list holds numbers and questions of visible records only, never answers or identifiers of the chat.
+  assert.ok(choices[0].list.split('\n').length > 100);
+  assert.match(choices[0].list, /^077 Təhsil müddətində kursantlara hansı təminat verilir$/mu);
+  assert.deepEqual(Object.keys(choices[0]).sort(), ['list', 'payload', 'question']);
+  assert.ok(Buffer.byteLength(JSON.stringify(choices[0].payload)) + 256 <= readModelConfig().maxInputTokens);
+  // The same question is not chosen or written twice.
+  await ai.answer('akademiyanin ustunlukleri nelerdir');
+  assert.equal(choices.length + calls.length, 2);
+  assert.equal(ai.admin().usage.modes.CHOICE_MADE, 1);
+});
+
+test('FAQ seçimi: gizli FAQ siyahıya düşmür, uzun sual limitə sığır', async t => {
+  const { ai, choices, local } = setup(t, () => unknown('Bu barədə təsdiqlənmiş məlumatım yoxdur.'), { choose: () => ({ ids: [] }) });
+  await ai.answer('ə'.repeat(150) + ' ' + 'ğüşöç '.repeat(50));
+  assert.ok(Buffer.byteLength(JSON.stringify(choices[0].payload)) + 256 <= readModelConfig().maxInputTokens);
+  const visible = new Set(local.catalog('təhsil').map(record => record.id.slice(4)));
+  for (const line of choices[0].list.split('\n')) assert.ok(visible.has(line.slice(0, 3)), line);
+  assert.ok(!visible.has('055'));
+});
+
+test('FAQ seçimi: salamlaşma, dəqiq uyğunluq və şəxsi məlumat üçün işləmir', async t => {
+  const { ai, choices } = setup(t, ({ faqs }) => faqs.length ? faq(faqs) : talk('Salam!'), { choose: () => ({ ids: [] }) });
+  for (const question of ['salam', 'salam necəsiniz', 'çox sağ ol', 'sən kimsən', 'Təhsil neçə ildir?', 'Polis Akademiyası harada yerləşir?', 'FİN kodum 1AB2C3D']) await ai.answer(question);
+  assert.equal(choices.length, 0);
+});
+
+test('FAQ seçimi: uyğun FAQ yoxdursa, aidiyyətsiz qeyd göndərilmir; səhv seçim lokal axtarışa qaytarır', async t => {
+  const none = setup(t, () => unknown('Bu barədə təsdiqlənmiş məlumatım yoxdur.'), { choose: () => ({ ids: [] }) });
+  await none.ai.answer('akademiyanin ustunlukleri nelerdir');
+  assert.deepEqual(none.calls[0].faqs, []);
+  for (const bad of [{ ids: ['999'] }, { ids: '077' }, { ids: [], x: 1 }]) {
+    const { ai, calls } = setup(t, ({ faqs }) => faq(faqs.slice(0, 1)), { choose: () => bad });
+    await ai.answer('yataqxana barədə danış');
+    assert.equal(calls[0].faqs[0].id, 'FAQ-146');
+    assert.equal(ai.admin().usage.modes.CHOICE_FAILED, 1);
+  }
+});
+
+test('FAQ seçimi: cavab alınmasa, seçilmiş FAQ sualları təklif olunur', async t => {
+  const { ai } = setup(t, () => { throw Object.assign(new Error('x'), { status: 503 }); }, { choose: () => ({ ids: ['177', '146'] }) });
+  assert.match((await ai.answer('akademiyanin ustunlukleri nelerdir')).message, /Bunlardan birini[^]*işlə təmin[^]*yataqxana/u);
 });

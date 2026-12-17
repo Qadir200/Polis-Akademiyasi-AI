@@ -1,5 +1,11 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.5.0 — 17 dekabr 2026
+
+- Söhbət rejimində FAQ-ları AI mənaya görə özü seçir: əvvəl göstərilə bilən FAQ suallarının siyahısından ən çoxu 5-ni seçir, sonra onlara əsasən cavab yazır. Dəqiq tanınan sualda və salamlaşmada bu addım yoxdur.
+- Sorğunun ölçü limiti 5000-dən 10000-ə, dəqiqəlik çağırış limiti 10-dan 20-yə qaldırılıb. Belə sual adətən 2 çağırışdır.
+- AI aidiyyəti olmayan mövzu təklif etmir.
+
 ## MVP-1.4.2 — 17 dekabr 2026
 
 - Gemini server xətası verəndə AI cavabı üçün 3-cü cəhd edilir. 1 dəqiqəlik fasilə indi ardıcıl 6 xətadan sonra başlayır (əvvəl 3).

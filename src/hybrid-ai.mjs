@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { blockedInput, neutral } from './answer-provider.mjs';
 import { bakuDate } from './faq-repository.mjs';
-import { candidateInstruction, chatFormat, chatInstruction, checkChat, checkGrounded, groundedFormat, groundedInstruction, maskQuestion, missingNote, mustKeep, partlyMissing } from './grounded-answer.mjs';
+import { candidateInstruction, chatFormat, chatInstruction, checkChat, checkChoice, checkGrounded, chooseFormat, chooseInstruction, chooseList, groundedFormat, groundedInstruction, isCourtesy, maskQuestion, missingNote, mustKeep, partlyMissing } from './grounded-answer.mjs';
 import { modes, readModelConfig } from './rag-service.mjs';
 import { createOpenAIProvider } from './openai-provider.mjs';
 import { createGeminiProvider } from './gemini-provider.mjs';
@@ -56,7 +56,10 @@ const pauseAfterFailures = 6;
 // An overloaded provider usually refuses at once, so a third call is made only while the user has not waited long.
 const thirdCallWithinMs = 8000;
 const pauseMs = 60_000;
+// Picking records is a short extra step, so it gets less time than the answer itself.
+const chooseTimeoutMs = 8000;
 const busyMessage = 'Hazırda bu suala cavab verə bilmirəm. Bir az sonra yenidən yazın və ya Polis Akademiyası ilə əlaqə saxlayın.';
+const sizeOf = value => Buffer.byteLength(JSON.stringify(value), 'utf8') + 256;
 const timedOut = error => error?.name === 'APIConnectionTimeoutError';
 const failure = error => timedOut(error) ? 'timeout' : error?.status === 429 ? 'rate_limit' : error?.status >= 500 ? 'server'
   : [401, 403, 404].includes(error?.status) ? 'access' : error?.status >= 400 ? 'request' : 'network';
@@ -89,6 +92,73 @@ export function createHybridAI(store, local, {
     return paused() ? 'paused' : connection;
   }
 
+  const basePayload = (modelId, input, instructions, outputFormat) => {
+    const model = config.models[modelId];
+    return { model: modelId, input, text: { format: outputFormat }, instructions,
+      reasoning: { effort: model.effort }, max_output_tokens: model.maxOutputTokens,
+      store: false, tools: [], tool_choice: 'none', truncation: 'disabled', service_tier: 'default' };
+  };
+
+  // One paid call: reserves the budget, keeps the statistics and the pause, and settles the cost.
+  // Returns { text }, { refused } when the call was not made, or { rejected, error? }.
+  async function call(payload, upperInput, current, options) {
+    const model = config.models[payload.model];
+    const day = date();
+    const minute = Math.floor(clock() / 60_000);
+    const limit = config.maxApiAttemptsPerMinute;
+    const reserve = cost(model, upperInput, model.maxOutputTokens);
+    if (!store.reserveAi(day, reserve, micros(current.dailyUsd), micros(current.monthlyUsd), JSON.stringify(current), { minute, limit }, selectedProvider)) {
+      if (JSON.stringify(settings()) === JSON.stringify(current)) {
+        connection = store.aiMinuteUsed(minute) >= limit ? 'rate-limited' : 'budget-limited';
+      }
+      return { refused: true };
+    }
+    // The pause is over: hold other questions back until this call shows whether the provider recovered.
+    if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
+    let response;
+    const started = clock();
+    try {
+      response = await request(payload, options);
+      store.recordAiLatency(day, payload.model, clock() - started);
+      failures = 0;
+    } catch (error) {
+      if (timedOut(error)) store.recordAiLatency(day, payload.model);
+      // Keep the reserve when billing could not be observed.
+      const rejected = failure(error);
+      connection = error?.status === 401 ? 'key-rejected' : error?.status === 403 ? 'access-denied'
+        : error?.status === 404 ? 'model-unavailable' : error?.code === 'insufficient_quota' ? 'quota-exhausted'
+          : { rate_limit: 'provider-rate-limited', timeout: 'timeout', request: 'request-rejected' }[rejected] ?? 'unavailable';
+      // Key, quota and request errors come back at once and keep their own status, so they never pause.
+      failures = retryable(error) ? failures + 1 : 0;
+      if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
+      return { rejected, error: error ?? new Error('provider') };
+    }
+    const { input_tokens: usedIn, output_tokens: usedOut } = response?.usage ?? {};
+    if (![usedIn, usedOut].every(n => Number.isSafeInteger(n) && n >= 0)) {
+      connection = 'response-usage-invalid';
+      return { rejected: 'incomplete' };
+    }
+    store.settleAi(day, reserve, cost(model, usedIn, usedOut), usedIn, usedOut);
+    if (usedIn > upperInput || usedOut > model.maxOutputTokens) { connection = 'response-token-limit'; return { rejected: 'incomplete' }; }
+    if (response.status !== 'completed') { connection = 'response-incomplete'; return { rejected: 'incomplete' }; }
+    return { text: response.output_text };
+  }
+
+  // Lets the AI pick records by meaning. Returns nothing when that fails; the caller then keeps the local matches.
+  async function choose(question, masked, modelId, current) {
+    if (paused()) return;
+    const listed = local.catalog(question);
+    const makePayload = () => basePayload(modelId, JSON.stringify({ question: masked, list: chooseList(listed) }), chooseInstruction, chooseFormat);
+    let payload = makePayload();
+    while (sizeOf(payload) > config.maxInputTokens && listed.length > 1) { listed.pop(); payload = makePayload(); }
+    const size = sizeOf(payload);
+    if (size > config.maxInputTokens) return;
+    const reply = await call(payload, size, current, { timeoutMs: chooseTimeoutMs });
+    const chosen = reply.text === undefined ? undefined : checkChoice(reply.text, listed);
+    if (!reply.refused) store.countAi(!chosen ? 'CHOICE_FAILED' : chosen.length ? 'CHOICE_MADE' : 'CHOICE_NONE');
+    return chosen;
+  }
+
   return {
     topics: local.topics,
     grounded() {
@@ -119,15 +189,38 @@ export function createHybridAI(store, local, {
       const current = settings();
       const chat = current.answerMode === 'chat';
       const grounded = chat || current.answerMode === 'grounded';
-      const plan = local.plan(question, previousId, { candidates: current.enabled && grounded, chat: current.enabled && chat });
+      let plan = local.plan(question, previousId, { candidates: current.enabled && grounded, chat: current.enabled && chat });
       const finish = (mode, presentation, source = plan) => local.finish(source, mode, presentation, record);
-      const { offered } = plan;
+      let { offered } = plan;
       if (!(plan.apiEligible || offered) || !current.enabled || !authorized || !request || (grounded && blockedInput(question))) return finish(undefined, local.suggest(plan));
       // Grounded mode prefers the faster mini model when its output limit leaves room for prose.
       const modelId = grounded ? (config.models[current.miniModel].maxOutputTokens >= groundedOutputTokens ? current.miniModel : current.mainModel) : current.autoRouting && plan.plannedMode === modes.MAIN_AI ? current.mainModel : current.miniModel;
+      const masked = grounded ? maskQuestion(question) : undefined;
+      const digest = grounded ? createHmac('sha256', questionKey).update(masked).digest('hex') : '';
+      const keyVersion = JSON.stringify([plan.revision, plan.date, current]);
+      if (version !== keyVersion) { cache.clear(); version = keyVersion; }
+      const remember = (key, value) => {
+        if (version !== keyVersion) return;
+        if (cache.size >= 128) cache.delete(cache.keys().next().value);
+        cache.set(key, value);
+      };
+      // Local search compares words only. When it is not certain, the AI looks for the meaning among all questions.
+      if (chat && offered.groups.length && !isCourtesy(question)) {
+        const key = 'choice:' + digest;
+        const chosen = cache.get(key) ?? await choose(question, masked, modelId, current);
+        if (chosen) {
+          remember(key, chosen);
+          const known = offered.records.filter(record => offered.required.includes(record.id));
+          // Nothing fits by meaning: keep only local matches that are close enough to show to a person.
+          const near = chosen.length ? chosen : plan.suggestions.some(list => list.length) ? offered.records : [];
+          offered = { required: offered.required, groups: offered.groups.map(() => near.map(record => record.id)),
+            records: [...new Map([...known, ...near].map(record => [record.id, record])).values()] };
+          const named = chosen.filter(local.answersItself).slice(0, 3).map(record => record.question);
+          if (named.length && plan.answers.length === 1) plan = { ...plan, suggestions: [named] };
+        }
+      }
       const matched = offered ? [] : plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
       const records = offered ? [...offered.records] : [...new Set(matched)];
-      const masked = grounded ? maskQuestion(question) : undefined;
       // Send approved FAQ content only. Grounded mode adds the masked question; a context ID is never sent.
       const makeInput = () => JSON.stringify(grounded ? {
         question: masked, faqs: records.map(record => ({ id: record.id, question: record.question, answer: neutral(record.answer), year: record.year,
@@ -136,16 +229,9 @@ export function createHybridAI(store, local, {
         answers: matched.map(({ question, answer, year }) => ({ question, answer, year })),
         related: plan.evidence.filter(record => !matched.includes(record)).map(record => record.question),
       });
-      const keyVersion = JSON.stringify([plan.revision, plan.date, current]);
-      if (version !== keyVersion) { cache.clear(); version = keyVersion; }
       const cacheKey = modelId + ':' + (offered ? 'offered:' : '') + (offered ? records : plan.evidence).map(record => record.id).join(',') +
-        (grounded ? ':' + createHmac('sha256', questionKey).update(masked).digest('hex') : '');
+        (grounded ? ':' + digest : '');
       let selected = cache.get(cacheKey), busy = false;
-      const remember = () => {
-        if (version !== keyVersion) return;
-        if (cache.size >= 128) cache.delete(cache.keys().next().value);
-        cache.set(cacheKey, selected);
-      };
       if (!selected) {
         let chosen = modelId, rejected;
         const makeFormat = () => chat ? chatFormat(records.map(record => record.id)) : grounded ? groundedFormat(records.map(record => record.id)) : structuredClone(format);
@@ -160,13 +246,8 @@ export function createHybridAI(store, local, {
               JSON.stringify(settings()) !== JSON.stringify(current)) break;
           if (paused()) { busy = true; break; }
           const model = config.models[chosen];
-          const makePayload = () => ({
-            model: chosen, input: makeInput(), text: { format: outputFormat },
-            instructions: !grounded ? instruction : chat ? chatInstruction : offered ? candidateInstruction : groundedInstruction,
-            reasoning: { effort: model.effort }, max_output_tokens: model.maxOutputTokens,
-            store: false, tools: [], tool_choice: 'none', truncation: 'disabled', service_tier: 'default',
-          });
-          const sizeOf = value => Buffer.byteLength(JSON.stringify(value), 'utf8') + 256;
+          const makePayload = () => basePayload(chosen, makeInput(),
+            !grounded ? instruction : chat ? chatInstruction : offered ? candidateInstruction : groundedInstruction, outputFormat);
           let payload = makePayload();
           // Drop the weakest candidates until the request fits the input limit.
           while (offered && sizeOf(payload) > config.maxInputTokens && records.length > offered.required.length + 1) {
@@ -176,55 +257,22 @@ export function createHybridAI(store, local, {
           }
           const upperInput = sizeOf(payload);
           if (upperInput > config.maxInputTokens) break;
-          const day = date();
-          const minute = Math.floor(clock() / 60_000);
-          const limit = config.maxApiAttemptsPerMinute;
-          const reserve = cost(model, upperInput, model.maxOutputTokens);
-          if (!store.reserveAi(day, reserve, micros(current.dailyUsd), micros(current.monthlyUsd), JSON.stringify(current), { minute, limit }, selectedProvider)) {
-            if (JSON.stringify(settings()) === JSON.stringify(current)) {
-              connection = store.aiMinuteUsed(minute) >= limit ? 'rate-limited' : 'budget-limited';
-            }
-            break;
-          }
-          // The pause is over: hold other questions back until this call shows whether the provider recovered.
-          if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
-          let response;
-          const started = clock();
-          rejected = 'incomplete';
-          try {
-            response = await request(payload, grounded ? { timeoutMs: groundedTimeoutMs } : undefined);
-            store.recordAiLatency(day, chosen, clock() - started);
-            failures = 0;
-            busy = false;
-          } catch (error) {
-            if (timedOut(error)) store.recordAiLatency(day, chosen);
-            // Keep the reserve when billing could not be observed.
-            rejected = failure(error);
-            connection = error?.status === 401 ? 'key-rejected' : error?.status === 403 ? 'access-denied'
-              : error?.status === 404 ? 'model-unavailable' : error?.code === 'insufficient_quota' ? 'quota-exhausted'
-                
-                : { rate_limit: 'provider-rate-limited', timeout: 'timeout', request: 'request-rejected' }[rejected] ?? 'unavailable';
-            busy = true;
-            // Key, quota and request errors come back at once and keep their own status, so they never pause.
-            failures = retryable(error) ? failures + 1 : 0;
-            if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
+          rejected = undefined;
+          const reply = await call(payload, upperInput, current, grounded ? { timeoutMs: groundedTimeoutMs } : undefined);
+          if (reply.refused) break;
+          rejected = reply.rejected;
+          busy = Boolean(reply.error);
+          if (reply.error) {
             // A timed-out call may still be billed, so a retry can cost twice.
-            const overloaded = error?.status >= 500;
-            const again = attempt === 0 ? retryable(error) : grounded && attempt === 1 && overloaded && clock() - begun < thirdCallWithinMs;
+            const overloaded = reply.error.status >= 500;
+            const again = attempt === 0 ? retryable(reply.error) : grounded && attempt === 1 && overloaded && clock() - begun < thirdCallWithinMs;
             if (again && !paused()) { await wait(overloaded ? 1500 * (attempt + 1) : 200); continue; }
             break;
           }
-          const { input_tokens: usedIn, output_tokens: usedOut } = response?.usage ?? {};
-          if (![usedIn, usedOut].every(n => Number.isSafeInteger(n) && n >= 0)) {
-            connection = 'response-usage-invalid';
-            break;
-          }
-          store.settleAi(day, reserve, cost(model, usedIn, usedOut), usedIn, usedOut);
-          if (usedIn > upperInput || usedOut > model.maxOutputTokens) { connection = 'response-token-limit'; break; }
-          if (response.status !== 'completed') { connection = 'response-incomplete'; break; }
+          if (rejected) break;
           if (grounded) {
-            const checked = chat ? checkChat(response.output_text, records, offered.required, masked)
-              : checkGrounded(response.output_text, records, offered?.required);
+            const checked = chat ? checkChat(reply.text, records, offered.required, masked)
+              : checkGrounded(reply.text, records, offered?.required);
             rejected = checked.reason;
             if (rejected) {
               connection = rejected === 'schema' ? 'response-schema-invalid' : 'response-rejected';
@@ -237,10 +285,10 @@ export function createHybridAI(store, local, {
             if (offered && (!chat || (checked.answer && offered.groups.some(group => group.length)))) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
             selected = { output: checked, mode: model.mode };
             // Small talk is written anew each time.
-            if (!checked.talk) remember();
+            if (!checked.talk) remember(cacheKey, selected);
             break;
           }
-          const output = validOutput(response.output_text, matched.length);
+          const output = validOutput(reply.text, matched.length);
           if (!output) { connection = 'response-schema-invalid'; break; }
           connection = 'ready';
           if (output.review) {
@@ -252,7 +300,7 @@ export function createHybridAI(store, local, {
             break;
           }
           selected = { output, mode: model.mode };
-          remember();
+          remember(cacheKey, selected);
           break;
         }
         if (grounded && rejected) store.countAi('GROUNDED_REJECTED_' + rejected.toUpperCase());

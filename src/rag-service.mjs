@@ -107,6 +107,8 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
     topics: () => current().topics(),
     plan,
     suggest,
+    catalog: question => current().catalog(question),
+    answersItself: record => current().answersItself(record),
     finish,
     unavailable: () => current().unavailable(),
     answer(question, previousId) {

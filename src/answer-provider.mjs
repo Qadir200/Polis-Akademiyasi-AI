@@ -263,9 +263,13 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       return spread([...new Map(Array.from({ length: limit }, (_, i) => [bare[i], full[i]]).flat()
         .filter(Boolean).map(record => [record.id, record])).values()].slice(0, limit), searchTerms(topical));
     },
+    // Every visible record, the closest by words first, so that a size limit drops the least likely ones.
+    catalog: question => rank(searchTerms(normalize(question))).map(item => publicRecord(item.row.id))
+      .filter(record => record && !blockedEvidence(record)),
+    answersItself: record => self.answer(record.question).id === record.id,
     // Main questions of visible records close to an unanswered one. Each of them has its own certain answer.
     suggestions: (question, previousId) => (self.candidates(question, previousId, suggestLimit, suggestScore) ?? [])
-      .filter(record => self.answer(record.question).id === record.id).map(record => record.question),
+      .filter(self.answersItself).map(record => record.question),
     related(id, limit) {
       const primary = byId.get(id);
       if (state(primary) !== 'public') return [];

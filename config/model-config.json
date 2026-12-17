@@ -1,8 +1,8 @@
 {
   "evidenceLimit": 4,
   "evidenceCharacters": 3200,
-  "maxInputTokens": 5000,
-  "maxApiAttemptsPerMinute": 10,
+  "maxInputTokens": 10000,
+  "maxApiAttemptsPerMinute": 20,
   "defaults": {
     "enabled": false,
     "autoRouting": true,
