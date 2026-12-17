@@ -1,5 +1,9 @@
 # Dəyişiklik tarixçəsi
 
+## MVP-1.5.2 — 17 dekabr 2026
+
+- Söhbət rejimində FAQ-a açıq-aydın uyğun gələn sual bir çağırışla cavablanır. AI həmin FAQ-ı uyğun saymasa, bütün siyahıya baxılır.
+
 ## MVP-1.5.1 — 17 dekabr 2026
 
 - Söhbət rejimində FAQ-ı sabit qayda yox, AI seçir. Yalnız FAQ sualının eynisi və "Bəs qiyabi?" kimi davam sualı birbaşa tanınır.

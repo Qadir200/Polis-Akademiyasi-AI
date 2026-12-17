@@ -284,12 +284,18 @@ test('FAQ dəyişəndə: sabit qayda mövzusu dəyişmiş FAQ-a aparmır', async
   assert.ok(calls.at(-1).faqs.every(row => row.id !== 'FAQ-001'));
 });
 
-test('FAQ seçimi: lokal uyğunluq AI üçün yalnız ipucudur, məcburi deyil', async t => {
-  const { ai, calls, choices } = setup(t, ({ faqs }) => faq(faqs.filter(row => row.id === 'FAQ-124')), { choose: () => ({ ids: ['124'] }) });
-  const reply = await ai.answer('Teqaud verilir?');
+test('Aydın sual: bir çağırışla cavablanır, FAQ uyğun gəlməsə, bütün siyahıya baxılır', async t => {
+  const fast = setup(t, ({ faqs }) => faq(faqs), { choose: () => ({ ids: ['124'] }) });
+  assert.equal((await fast.ai.answer('Teqaud verilir?')).id, 'FAQ-077');
+  assert.equal(fast.choices.length, 0);
+  assert.equal(fast.calls.length, 1);
+  const { ai, calls, choices, store } = setup(t, ({ faqs }) => faqs.length > 1 ? faq(faqs.filter(row => row.id === 'FAQ-124'))
+    : unknown('Bu barədə təsdiqlənmiş məlumatım yoxdur.'), { choose: () => ({ ids: ['124'] }) });
+  assert.equal((await ai.answer('Teqaud verilir?')).id, 'FAQ-124');
   assert.equal(choices.length, 1);
-  assert.deepEqual(calls[0].faqs.map(row => row.id), ['FAQ-077', 'FAQ-124']);
-  assert.equal(reply.id, 'FAQ-124');
+  assert.deepEqual(calls.map(call => call.faqs.map(row => row.id)), [['FAQ-077'], ['FAQ-077', 'FAQ-124']]);
+  // One question is recorded once.
+  assert.deepEqual(store.requestStats().counts, { answered: 1 });
 });
 
 test('FAQ seçimi: davam sualı mövzusunu saxlayır və seçim tələb etmir', async t => {

@@ -164,7 +164,7 @@ export function createHybridAI(store, local, {
     }
   }
 
-  return {
+  const ai = {
     topics: local.topics,
     grounded() {
       const current = settings();
@@ -190,7 +190,8 @@ export function createHybridAI(store, local, {
       connection = 'unverified';
       failures = 0;
     },
-    async answer(question, previousId, { record = true } = {}) {
+    // "search" makes the AI go through all questions even when the local match looks clear.
+    async answer(question, previousId, { record = true, search = false } = {}) {
       const current = settings();
       const chat = current.answerMode === 'chat';
       const grounded = chat || current.answerMode === 'grounded';
@@ -211,7 +212,9 @@ export function createHybridAI(store, local, {
       };
       let searched = true;
       // Local search compares words only. When it is not certain, the AI looks for the meaning among all questions.
-      if (chat && offered.groups.length && !isCourtesy(question)) {
+      // A clear match goes straight to the answer, which saves a call; if the record does not fit, the search follows.
+      const clear = chat && !search && offered.groups.length > 0 && plan.answers.every(item => item.kind === 'answer');
+      if (chat && offered.groups.length && !clear && !isCourtesy(question)) {
         const key = 'choice:' + digest;
         const chosen = cache.get(key) ?? await choose(question, masked, modelId, current);
         searched = Boolean(chosen);
@@ -326,6 +329,7 @@ export function createHybridAI(store, local, {
         // Small talk has no source and is not a question without an answer.
         if (selected.output.talk) return finish(selected.mode, [{ kind: 'talk', message: selected.output.talk,
           ...(previousId ? { topicId: previousId } : {}) }], { ...plan, answers: [], related: [] });
+        if (selected.output.unknown && clear) return ai.answer(question, previousId, { record, search: true });
         // A close local match is better than no answer.
         if (selected.output.unknown && plan.answers.every(item => item.kind === 'answer')) return finish();
         // Without a search among the questions nobody knows whether the information exists.
@@ -355,4 +359,5 @@ export function createHybridAI(store, local, {
       return finish(selected.mode, presentation);
     },
   };
+  return ai;
 }
