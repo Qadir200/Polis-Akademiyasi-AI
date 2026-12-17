@@ -33,7 +33,7 @@ Son yenilənmə: 17.12.2026, Mərhələ MVP-1.1 (AI fasiləsi; tamamlanıb, xari
 | 16.5: AI üçün namizəd FAQ-lar, sinonimlər, Bəli/Xeyr, tədris ili və 503 düzəlişi | Tamamlanıb. Eyni 40 sualın real təkrarı: 35 ✅, 5 ⚠️, 0 ❌. 20 yeni sualla kor sınaq: 15 ✅, 2 ⚠️, 3 ❌, uydurma cavab yoxdur | Test: `phase16_5.test.mjs` (8 test); `exports/ai-sinaq-16-5.md`, `exports/ai-kor-sinaq.md` |
 | MVP-0.2: axtarış düzəlişləri, interfeys mətnləri, `START-MVP.bat` | Kod tamamlanıb. Canlı sınaq natamamdır: 10 çağırış limitində 6 sual AI-yə getdi, 3-ü cavablandı, 2-si Gemini-nin 503/timeout xətası ilə qaldı ("maaş", "metro"), 1-də AI uyğun FAQ tapmadı | Test: `mvp0_2.test.mjs` (7 test, saxta provayder); real çağırışlar 16.12.2026 |
 | MVP-1.0: sənədlər, deploy düzəlişləri, portativ paket | Tamamlanıb. Deploy fayllarında tapılıb düzəldilən: açılış yoxlaması server qalxmadan uğursuz olurdu; Caddy vaxt limitləri səhv blokda idi; məzmun rejimi yazılmayanda server demo rejimində açılırdı. Real Linux və Caddy ilə yoxlanmayıb | Test: `mvp1_0.test.mjs` (3 test) |
-| MVP-1.1: AI xətası zamanı davranış | Tamamlanıb, versiya nömrəsi dəyişməyib. Ardıcıl 3 uğursuz cəhddən sonra AI 60 saniyə çağırılmır, sonra bir çağırışla yoxlanır. AI-nin FAQ seçməli olduğu sualda xəta olsa, "məlumat tapa bilmədim" əvəzinə "bir az sonra yenidən yazın" deyilir. Açar, kvota və sorğu xətaları fasilə yaratmır. Real AI ilə yoxlanmayıb | Test: `mvp1_1.test.mjs` (4 test, saxta provayder) |
+| MVP-1.1: AI xətası zamanı davranış | Tamamlanıb, versiya nömrəsi dəyişməyib. Ardıcıl 3 uğursuz cəhddən sonra AI 60 saniyə çağırılmır, sonra bir çağırışla yoxlanır. AI-nin FAQ seçməli olduğu sualda xəta olsa, "məlumat tapa bilmədim" əvəzinə "bir az sonra yenidən yazın" deyilir. Açar, kvota və sorğu xətaları fasilə yaratmır. 17.12.2026 canlı sınaqda 5 sual, 5 Gemini çağırışı: hamısı cavablandı (0,8–7,8 s), xəta olmadı, ona görə fasilənin özü canlı görünməyib | Test: `mvp1_1.test.mjs` (4 test, saxta provayder) |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -110,7 +110,7 @@ MVP-0.2-də düzəldilib: "rektor" rəisi tapır; "Rusca bölmə var?" FAQ-112-n
 
 Qalır:
 - "Akademiyaya necə müraciət edim" hələ cavabsızdır. Axtarış əvvəlcə FAQ-223 və FAQ-238-i verir, FAQ-224 ölçü limitinə sığmır. Sual həm qəbula, həm yazılı müraciətə aid ola bilər.
-- "X barədə təsdiqlənmiş məlumat yoxdur" qeydi real AI ilə yalnız bir dəfə çıxıb və səhv idi ("Rektor kimdir?"). Düzəldilib, amma düzəliş yalnız saxta provayderlə yoxlanıb. "Metro" halı canlı yoxlanmayıb.
+- "X barədə təsdiqlənmiş məlumat yoxdur" qeydi real AI ilə yalnız bir dəfə çıxıb və səhv idi ("Rektor kimdir?"). Düzəldilib. 17.12.2026 canlı sınaqda "rektor" sualında qeyd çıxmadı, "metro" sualında düzgün çıxdı.
 - FAQ-144, 160, 182, 186 və 243 hələ AI-yə getmir: mətnlərində filtrin tutduğu başqa ifadələr var.
 
 ## Qeydlər
