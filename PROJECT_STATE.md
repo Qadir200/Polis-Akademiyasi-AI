@@ -1,14 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, buraxılış MVP-1.2.0 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
+Son yenilənmə: 17.12.2026, buraxılış MVP-1.2.1 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.2.0 (Git tag: `mvp-1.2.0`, commit `775669a`). Əvvəlki: `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.2.0.zip`, 7 014 085 bayt, SHA-256 `231854a996b2d31185263640383fd549968ec886b3be5ce28a95f86667d73062` | Paket yoxlaması, 17.12.2026 |
-| Tam test | 234 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `775669a`, `.env` yüklənmədən |
+| Versiya | MVP-1.2.1 (Git tag: `mvp-1.2.1`, commit `b1ea899`). Əvvəlki: `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.2.1.zip`, 6 980 338 bayt, SHA-256 `f4f566eed24f5da87ecf0c77d6211b27cd890c38fe2dada613c9447aa1e5942c` | Paket yoxlaması, 17.12.2026 |
+| Tam test | 239 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `b1ea899`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -38,6 +38,7 @@ Son yenilənmə: 17.12.2026, buraxılış MVP-1.2.0 (paket yığılıb və yoxla
 | MVP-1.2: dəqiqləşdirici cavab | Tamamlanıb. Ümumi "necə müraciət edim" sualında bot təxmin etmir, AI çağırmır, iki variant göstərir: qəbul (FAQ-031) və yazılı müraciət (FAQ-224). FAQ-224 gizli olsa, əvvəlki "məlumat tapa bilmədim" cavabı verilir | Test: `mvp1_2.test.mjs` (4 test) |
 | MVP-1.2 brauzer sınağı | 17.12.2026, commit `0d69ade`, `mvp` rejimi, AI söndürülü, `.env` yüklənmədən, müvəqqəti data qovluğu, headless Chrome. İşləyir: veb çat (mövzular, dəqiq və səhv yazılmış sual, "Bəs qiyabi?", cavabsız sual, FİN/telefon filtri, iki variantlı dəqiqləşdirmə), admin (giriş/çıxış, axtarış, redaktə, təsdiq, arxiv, AI parametrləri, statistika, ehtiyat nüsxə), simulyator (salamlama, rəqəmli menyu, az/en/ru menyular), 375 px və tünd tema. Tapılan problemlər aşağıda "Brauzer sınağının tapıntıları" bölməsindədir, düzəldilməyib | Əl ilə brauzer sınağı |
 | MVP-1.2.0 buraxılışı | Tamamlanıb. Brauzerdə yoxlanıb (`mvp`, AI söndürülü): "Necə müraciət edim?" iki variant və elanlar linki verir; qəbuldan sonra FAQ-031-ə, qiyabidən sonra FAQ-082-yə gedir (hər ikisi bağlı qəbul dövrünə aiddir, elanlar linki göstərilir); "Müraciət etdim" dəqiqləşdirmə almır; simulyatorda "Menyu" mövzuları açır; en/ru cavabsız sual "təsdiqlənmiş cavab tapılmadı" alır; ehtiyat nüsxə mesajı "Data qovluğunda". Paket `.env` olmayan `git archive` surətindən yığılıb (CRLF yoxdur), baza real bazanın oxuma rejimli surətindən çıxarılmış nüsxədir: 245 FAQ, statuslar, etibarlılıq və revision 3 real baza ilə eynidir; admin hesabı, tarixçə, statistika və WhatsApp növbəsi boşdur; AI və WhatsApp söndürülüb. Açılmış paketdə manifest 4352/4352 uyğundur; `.env`, açar, log, test, köhnə nüsxə yoxdur; server (`mvp`) açılır, `/healthz` və `/readyz` 200, bir sual cavablandı. Paketin məxfi dəyər yoxlaması `.env` olmadığı üçün işləməyib; əvəzinə açar nümunələri axtarılıb, tapılmayıb. Linux-da və real serverdə sınanmayıb | Paket yoxlaması, 17.12.2026 |
+| MVP-1.2.1: yaxın FAQ sualları | Tamamlanıb. Səbəb: istifadəçinin sınağında "təqaüd haqqında nə deyə bilərsən" sualında AI cavabı şərt yoxlamasından keçmədi, "magistratura haqqında məlumat" sualında Gemini cavab vermədi. İndi AI sönülü olanda, xəta verəndə və ya cavabı rədd ediləndə 2–3 yaxın FAQ sualı təklif olunur; AI "uyğun məlumat yoxdur" desə, əvvəlki mesaj qalır. AI-siz 35 adi sualdan 24-ü təklif, 7-si birbaşa cavab, 4-ü "tapa bilmədim" aldı. Paket açılıb yoxlanıb: manifest 4352/4352, 245 FAQ real baza ilə eyni, admin hesabı yoxdur, server AI-siz 10 sualı gözlənilən kimi cavabladı. Yeni təkliflər brauzerdə və real AI ilə yoxlanmayıb | Test: `mvp1_2_1.test.mjs` (5 test) |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
@@ -109,6 +110,8 @@ Kursların müddəti nə qədərdir?
 ```
 
 ## Axtarış boşluqları
+
+Qalır: "Akademiya haqqında məlumat" kimi mövzusuz sual və "gün rejimi", "dövlət kursantlara nə verir", "geyim verirlər" sualları AI-siz təklif almır.
 
 MVP-1.2-də düzəldilib: "Akademiyaya necə müraciət edim" dəqiqləşdirici cavab alır.
 
