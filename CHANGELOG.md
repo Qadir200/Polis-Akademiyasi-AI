@@ -1,6 +1,6 @@
 # Dəyişiklik tarixçəsi
 
-## Buraxılmamış — 17 dekabr 2026
+## MVP-1.2.0 — 17 dekabr 2026
 
 - AI xidməti ardıcıl 3 dəfə xəta verəndə 1 dəqiqəlik fasilə edilir, admin paneldə bu görünür.
 - AI xətasına görə cavabsız qalan sualda istifadəçiyə "bir az sonra yenidən yazın" deyilir.

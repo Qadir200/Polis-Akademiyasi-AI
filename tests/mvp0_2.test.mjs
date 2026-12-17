@@ -93,5 +93,5 @@ test('START-MVP.bat MVP rejimini və portu qurur, işləyən prosesi bağlamır'
   assert.doesNotMatch(bat, /\^\|/u); // a caret inside quotes breaks the port check
   assert.doesNotMatch(bat, /taskkill|Stop-Process/iu);
   assert.doesNotMatch(bat, /[^\x00-\x7f]/u);
-  assert.match(file('../VERSION'), /^MVP-1\.0\.0\r?\n/u);
+  assert.match(file('../VERSION'), /^MVP-1\.2\.0\r?\n/u);
 });
