@@ -1,14 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, buraxılış MVP-1.4.1 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
+Son yenilənmə: 17.12.2026, buraxılış MVP-1.4.2 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.4.1 (Git tag: `mvp-1.4.1`, commit `db7f18a`). Əvvəlki: `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.4.1.zip`, 6 988 828 bayt, SHA-256 `7efc1d8164eb4573ae01e2a19246d094f53730676681c47f98947fd30497bba2` | Paket yoxlaması, 17.12.2026 |
-| Tam test | 259 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `db7f18a`, `.env` yüklənmədən |
+| Versiya | MVP-1.4.2 (Git tag: `mvp-1.4.2`, commit `2aec519`). Əvvəlki: `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.4.2.zip`, 6 989 216 bayt, SHA-256 `c838435b7bcba22341335e644d512f522cdab8b3852f06b1a20f45750dde6992` | Paket yoxlaması, 17.12.2026 |
+| Tam test | 261 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `2aec519`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -44,6 +44,7 @@ Son yenilənmə: 17.12.2026, buraxılış MVP-1.4.1 (paket yığılıb və yoxla
 | MVP-1.4 (1-ci mərhələ): Wi-Fi-dan çat | Kod hazırdır, MVP-1.4.0 ilə buraxılıb. `START-WIFI.bat` və `POLIS_LAN_HOST`: çat eyni Wi-Fi-dakı telefonlara açılır (port 49214), admin, simulyator, webhook, `/healthz`, `/readyz` Wi-Fi-da 404. Yalnız şəxsi IPv4, dəqiq Host/Origin, IP üzrə dəqiqədə 30 sorğu (yaddaşda, ən çox 1000 IP). Dinləyici bu kompüterin Wi-Fi ünvanında testdə sınanıb; real telefonla sınanmayıb, firewall icazəsi istifadəçinindir. | Test: `mvp1_4.test.mjs` (8 test); tam test 257/257, 17.12.2026, `.env` yüklənmədən |
 | MVP-1.4.0 buraxılışı | Tamamlanıb. Açılmış paket AI-siz yoxlanıb: manifest uyğundur, FAQ-lar real baza ilə eynidir, admin hesabı yoxdur, AI və WhatsApp söndürülüb, server bu kompüterin Wi-Fi ünvanında çatı açır, admin və webhook orada 404 verir. **Yoxlanmayıb:** real telefon (istifadəçi sınağı təxirə salıb) və `START-WIFI.bat`-ın başdan sona işləməsi | Paket yoxlaması, 17.12.2026 |
 | MVP-1.4.1: AI yoxlaması və iki düzəliş | Tamamlanıb. MVP-1.4.0 Söhbət rejimində 16 sualla real sınaq (17 çağırış, təxminən 0,01 $): 11 düzgün, 3 "məlumat yoxdur", 2 zəif, uydurma fakt tapılmadı. Zəif ikisi düzəldilib: telefon və ünvan sualı, ingiliscə cavab. Təkrar real sınaqda (5 çağırış) ikisi də düzgün cavablandı. Paket AI-siz yoxlanıb | Test: `mvp1_3.test.mjs` (12 test, saxta provayder) |
+| MVP-1.4.2: Gemini server xətası | Tamamlanıb. Səbəb: istifadəçinin iki magistratura sualında Gemini server xətası verdi, 3 xətadan sonra fasilə başladı, yaxın sual da tapılmadı. İndi server xətasında 3-cü cəhd var, fasilə 6 xətadan sonra başlayır, belə yazılışlarda yaxın FAQ-lar tapılır. Real sınaq (7 çağırış, təxminən 0,004 $): hər iki sual cavablandı; sonra göstərişin iki cümləsi qısaldılıb, son mətn real AI ilə təkrar yoxlanmayıb. 3-cü cəhd canlı xəta ilə yoxlanmayıb, yalnız testlə | Test: `mvp1_3.test.mjs` (14 test), `mvp1_1.test.mjs` |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
