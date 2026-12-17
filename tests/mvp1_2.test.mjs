@@ -8,7 +8,8 @@ import { createWhatsappService } from '../src/whatsapp-service.mjs';
 
 const date = () => '2026-12-16';
 const bare = ['Akademiyaya necə müraciət edim', 'Necə müraciət edim?', 'Akademiyaya necə müraciət edə bilərəm?', 'Polis Akademiyasına necə müraciət etmək olar?',
-  'Bəs necə müraciət edim?', 'Akademiyaya müraciət etmək istəyirəm', 'akademiyaya nece muraciet olunur', 'Müraciət necə edilir?'];
+  'Bəs necə müraciət edim?', 'Akademiyaya müraciət etmək istəyirəm', 'akademiyaya nece muraciet olunur', 'Müraciət necə edilir?',
+  'Necə müraciət etməliyəm?', 'Necə müraciət etməliyik?', 'Necə müraciət edə bilərik?', 'Necə müraciət etmək lazımdır?', 'Necə müraciət etmək lazım?', 'Necə müraciət etmək mümkündür?'];
 
 function setup(t, options = { mvp: true }) {
   const store = openFaqStore({ memory: true });

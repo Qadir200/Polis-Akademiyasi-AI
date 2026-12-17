@@ -88,7 +88,7 @@ const aliases = [
 
 // "How do I apply?" with no other detail may mean admission or a written request, so ask instead of guessing.
 // Only question and intent forms: "müraciət etdim" (past) is not a request for directions.
-const bareRequest = /^(?:bes )?(?:men )?(?:(?:polis )?akademi?ya\w* )?(?:men )?(?:nece )?muraciet (?:nece )?(?:edim|ede bilerem|etmek (?:olar|isteyirem)|olunur|edilir)$/u;
+const bareRequest = /^(?:bes )?(?:men )?(?:(?:polis )?akademi?ya\w* )?(?:men )?(?:nece )?muraciet (?:nece )?(?:ed(?:im|ek)|ede biler(?:em|ik)|etmeli(?:yem|yik)?|etmek (?:olar|lazim(?:dir?)?|mumkun(?:dur?)?|isteyir(?:em|ik))|olunur|edilir)$/u;
 const admissionQuestion = 'Akademiyaya necə daxil olum?';
 const partTimeTopics = new Set(['FAQ-102', 'FAQ-131']);
 
