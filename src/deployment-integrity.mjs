@@ -4,7 +4,7 @@ import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const runtimeFiles = Object.freeze([
-  'src/server.mjs', 'src/admin-api.mjs', 'src/admin-auth.mjs', 'src/faq-store.mjs', 'src/faq-db-paths.mjs',
+  'src/server.mjs', 'src/lan-access.mjs', 'src/admin-api.mjs', 'src/admin-auth.mjs', 'src/faq-store.mjs', 'src/faq-db-paths.mjs',
   'src/faq-repository.mjs', 'src/answer-provider.mjs', 'src/rag-service.mjs', 'src/hybrid-ai.mjs', 'src/grounded-answer.mjs',
   'src/openai-provider.mjs', 'src/gemini-provider.mjs', 'src/whatsapp-service.mjs', 'src/whatsapp-menu.mjs',
   'src/whatsapp-transport.mjs', 'src/whatsapp-queue-store.mjs', 'src/faq-admin.mjs', 'src/faq-restore.mjs',

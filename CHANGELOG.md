@@ -1,5 +1,9 @@
 # Dəyişiklik tarixçəsi
 
+## Buraxılmamış
+
+- `START-WIFI.bat`: çat eyni Wi-Fi-dakı telefonlara açılır (`POLIS_LAN_HOST`, port 49214). Admin, simulyator, webhook, `/healthz` və `/readyz` Wi-Fi-da 404 verir. Yalnız şəxsi IPv4 qəbul olunur, Host/Origin dəqiq yoxlanır, hər IP-yə dəqiqədə 30 sorğu. Standart başlanğıc dəyişməyib.
+
 ## MVP-1.3.1 — 17 dekabr 2026
 
 - Söhbət rejimində simulyator və WhatsApp-da "salam"a AI cavab verir. Mövzu menyusu "menyu" yazanda və ya AI cavabı alınmayanda açılır.

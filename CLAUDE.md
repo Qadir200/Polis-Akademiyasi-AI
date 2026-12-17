@@ -186,6 +186,7 @@ An LLM call needs all of: every part of the question answered locally (or candid
 - Do not store or log question text. Statistics are aggregate counts, and WhatsApp event IDs are stored as HMAC digests.
 - Run user input through `blockedInput`/`blocked` before using it.
 - Requests carrying `X-Polis-Public-Ingress` (set by Caddy) may reach only `/healthz` and `/webhooks/whatsapp`. Admin and chat stay local.
+- Exception: when `POLIS_LAN_HOST` is set (a private IPv4), a second listener opens only the chat (`/`, its own files, `GET /api/topics`, `POST /api/answer`) to that private Wi-Fi (`src/lan-access.mjs`, `START-WIFI.bat`). Admin, the simulator, the webhook, `/healthz` and `/readyz` are never opened there; the listener itself decides this, not a client header.
 - Backups and restores clear queued message payloads. Restores also switch AI and WhatsApp off.
 - User-facing text and error messages are in Azerbaijani; identifiers and code comments are in English.
 

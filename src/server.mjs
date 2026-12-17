@@ -7,6 +7,7 @@ import { createHybridAI } from './hybrid-ai.mjs';
 import { createWhatsappService } from './whatsapp-service.mjs';
 import { dataDirectory } from './faq-db-paths.mjs';
 import { contentMode } from './faq-repository.mjs';
+import { createLanGuard, lanHost, lanPort } from './lan-access.mjs';
 
 const host = '127.0.0.1';
 const explicitPort = process.env.PORT ?? process.env.POLIS_DEMO_PORT;
@@ -15,6 +16,12 @@ const port = Number(portValue);
 if (!/^\d{1,5}$/.test(portValue) || port > 65535) {
   console.error('ERR_SOCKET_BAD_PORT: PORT 0–65535 aralığında tam ədəd olmalıdır.');
   process.exit(1);
+}
+// Optional second listener for phones on a private Wi-Fi: chat only, see lan-access.mjs.
+let lan;
+if (process.env.POLIS_LAN_HOST) {
+  try { lan = { host: lanHost(process.env.POLIS_LAN_HOST), port: lanPort(process.env.POLIS_LAN_PORT) }; }
+  catch (error) { console.error(error.message); process.exit(1); }
 }
 
 let content;
@@ -51,7 +58,8 @@ assets.set('/', assets.get('/index.html'));
 assets.set('/admin', assets.get('/admin.html'));
 assets.set('/admin/', assets.get('/admin.html'));
 
-const server = createServer({ maxHeaderSize: 8192, requestTimeout: 10000 }, async (req, res) => {
+let lanGuard;
+const handle = onLan => async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -61,7 +69,11 @@ const server = createServer({ maxHeaderSize: 8192, requestTimeout: 10000 }, asyn
     res.writeHead(status, { 'Content-Type': contentType });
     res.end(req.method === 'HEAD' ? undefined : type === 'application/json' ? JSON.stringify(value) : value);
   };
-  if (req.headers.host !== authority || (req.headers.origin && req.headers.origin !== origin)) {
+  if (onLan) {
+    // Decided by the listener itself, never by a client header.
+    const refused = lanGuard(req);
+    if (refused) return send(refused[0], { error: refused[1] });
+  } else if (req.headers.host !== authority || (req.headers.origin && req.headers.origin !== origin)) {
     return send(403, { error: 'Bu müraciətə icazə verilmir.' });
   }
   const path = req.url.split('?', 1)[0];
@@ -133,8 +145,12 @@ const server = createServer({ maxHeaderSize: 8192, requestTimeout: 10000 }, asyn
   } catch {
     if (!res.destroyed) send(503, { error: 'Lokal xidmət hazırda əlçatan deyil.' });
   }
-});
+};
+const options = { maxHeaderSize: 8192, requestTimeout: 10000 };
+const server = createServer(options, handle(false));
+const lanServer = lan && createServer(options, handle(true));
 server.on('close', () => {
+  if (lanServer?.listening) lanServer.close();
   whatsapp.stop();
   void whatsapp.drain().finally(() => store.close()).catch(() => {});
 });
@@ -156,5 +172,21 @@ server.on('listening', () => {
   origin = 'http://' + authority;
   console.log('Polis Akademiyası ' + (mvp ? 'MVP' : 'lokal demo') + ': ' + origin + '/');
   console.log('Məzmun rejimi: ' + content);
+  if (lanServer) lanServer.listen(lan.port, lan.host);
 });
+lanServer?.on('error', error => {
+  console.error(error.code === 'EADDRINUSE' ? 'Wi-Fi portu ' + lan.port + ' artıq istifadə olunur. POLIS_LAN_PORT ilə başqa port seçin.'
+    : error.code === 'EADDRNOTAVAIL' ? 'POLIS_LAN_HOST ünvanı (' + lan.host + ') bu kompüterdə tapılmadı. Wi-Fi ünvanını yoxlayın.'
+      : 'Wi-Fi dinləyicisi açılmadı: ' + error.message);
+  process.exitCode = 1;
+  server.close();
+  server.closeAllConnections();
+});
+lanServer?.on('listening', () => {
+  const authority = lan.host + ':' + lanServer.address().port;
+  lanGuard = createLanGuard(authority);
+  console.log('Wi-Fi çatı (telefon üçün): http://' + authority + '/');
+  console.log('Admin panel Wi-Fi-da bağlıdır, yalnız bu kompüterdə açılır.');
+});
+lanServer?.on('close', () => { if (server.listening) server.close(); });
 server.listen(port, host);

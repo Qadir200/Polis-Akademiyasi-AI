@@ -30,9 +30,17 @@ Serverin necə açıldığından asılıdır, paneldən dəyişmir.
 | Rejim | Açılış | Nə görünür |
 |---|---|---|
 | `demo` | `START.bat` | Cari qəbul dövrünə aid və tam təsdiqlənməmiş məlumat göstərilmir |
-| `mvp` | `START-MVP.bat` | Təsdiqlənmiş, aktual məlumat görünür. Qalanları üçün rəsmi mənbə linki və əlaqə verilir |
+| `mvp` | `START-MVP.bat`, `START-WIFI.bat` | Təsdiqlənmiş, aktual məlumat görünür. Qalanları üçün rəsmi mənbə linki və əlaqə verilir |
 
 Təsdiqlənmiş FAQ görünmürsə, aktuallıq tarixlərini və yoxlama tarixini (365 gündən köhnə olmamalıdır) yoxlayın.
+
+## Telefondan sınaq (Wi-Fi)
+
+`START-WIFI.bat` çatı eyni Wi-Fi-dakı telefonlara açır (`http://<Wi-Fi IP>:49214/`, ünvan pəncərədə görünür). Admin panel yalnız bu kompüterdə açılır. Wi-Fi ünvanı tapılmasa və ya 49213/49214 portu məşğuldursa, fayl xəbərdarlıq edib dayanır və işləyən serverə toxunmur.
+
+- Yalnız etibarlı Wi-Fi-da işlədin: əlaqə şifrələnmir.
+- AI aktivdirsə, telefon sualları sahibin Gemini limitindən gedir (gündəlik/aylıq limitlər eynidir).
+- Kompüter açıq qalmalıdır. Firewall icazəsini siz özünüz verirsiniz.
 
 ## AI parametrləri ("Sistem parametrləri")
 

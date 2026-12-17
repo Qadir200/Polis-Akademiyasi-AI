@@ -1,6 +1,6 @@
 # Arxitektura
 
-Tək Node.js prosesi yalnız `127.0.0.1`-də dinləyir. Veb çat, admin panel və WhatsApp webhook-u eyni serverdən işləyir. Serverdə Caddy internetə yalnız `/webhooks/whatsapp` və `/healthz` yollarını açır.
+Tək Node.js prosesi `127.0.0.1`-də dinləyir. `POLIS_LAN_HOST` verilərsə (yalnız şəxsi IPv4), ikinci dinləyici həmin Wi-Fi ünvanında yalnız çatı açır (`lan-access.mjs`). Veb çat, admin panel və WhatsApp webhook-u eyni serverdən işləyir. Serverdə Caddy internetə yalnız `/webhooks/whatsapp` və `/healthz` yollarını açır.
 
 ```mermaid
 flowchart LR
@@ -46,6 +46,7 @@ AI yalnız bu şərtlər birlikdə ödənəndə çağırılır: admin paneldə A
 | Modul | Vəzifə |
 |---|---|
 | `server.mjs` | HTTP, icazəli fayllar, Host/Origin yoxlaması |
+| `lan-access.mjs` | Wi-Fi dinləyicisi: şəxsi ünvan yoxlaması, yalnız çat yolları, dəqiq Host/Origin, IP üzrə dəqiqəlik limit (IP yalnız yaddaşda) |
 | `answer-provider.mjs`, `rag-service.mjs` | Lokal axtarış və sübut toplama |
 | `hybrid-ai.mjs`, `grounded-answer.mjs` | AI qərarı, göstəriş və cavab yoxlaması |
 | `gemini-provider.mjs`, `openai-provider.mjs` | Provayder adapterləri |
@@ -74,7 +75,7 @@ Digər qovluqlar: `public/` (interfeys), `config/` (modellər və məzmun siyas�
 
 | Yol | Giriş |
 |---|---|
-| `POST /api/answer`, `GET /api/topics` | Lokal |
+| `POST /api/answer`, `GET /api/topics` | Lokal; `POLIS_LAN_HOST` ilə həm də Wi-Fi (çat səhifəsi və faylları ilə) |
 | `/api/admin/*` | Lokal, admin girişi |
 | `GET/POST /webhooks/whatsapp` | İnternet, imza yoxlanır |
 | `/healthz` | İnternet |

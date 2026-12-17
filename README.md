@@ -20,8 +20,18 @@ Lazımdır: Node.js 22.13+ və müasir brauzer. Excel idxal/ixracı üçün PATH
 |---|---|---|
 | `START-MVP.bat` | MVP, `.env` yüklənir | `http://127.0.0.1:49213/`, admin `/admin/` |
 | `START.bat` | Demo, `.env` yüklənmir | `http://127.0.0.1:8765/`, admin `/admin/` |
+| `START-WIFI.bat` | MVP, `.env` yüklənir, çat eyni Wi-Fi-dakı telefonlara da açılır | Telefonda `http://<Wi-Fi IP>:49214/`, admin yalnız bu kompüterdə `http://127.0.0.1:49213/admin/` |
 
 `START-MVP.bat` admin paneli brauzerdə açır. Port məşğuldursa, xəbərdarlıq edib dayanır. Serveri dayandırmaq üçün pəncərədə Ctrl+C basın.
+
+### Telefondan sınaq (Wi-Fi)
+
+`START-WIFI.bat` aktiv Wi-Fi-ın şəxsi ünvanını tapır və telefonda yazılacaq ünvanı göstərir. Wi-Fi-da yalnız çat açılır; admin panel, simulyator və webhook orada 404 verir. Bir cihazdan dəqiqədə 30 sorğu qəbul olunur.
+
+- Yalnız etibarlı (ev, ofis) Wi-Fi-da istifadə edin. Əlaqə şifrələnmir (HTTP).
+- AI aktivdirsə, telefon sualları da kompüter sahibinin Gemini limitindən gedir.
+- Kompüter və server açıq qalmalıdır.
+- Windows Firewall Node.js üçün şəxsi şəbəkədə girişi soruşa bilər; bunu siz özünüz qərar verirsiniz.
 
 > **Xərc:** `.env`-də API açarı və icazə varsa, admin paneldə də AI aktivdirsə, suallar ödənişli çağırış yarada bilər.
 
