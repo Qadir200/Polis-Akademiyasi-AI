@@ -1,14 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, buraxılış MVP-1.5.0 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
+Son yenilənmə: 17.12.2026, buraxılış MVP-1.5.1 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.5.0 (Git tag: `mvp-1.5.0`, commit `f1e157a`). Əvvəlki: `mvp-1.4.2`, `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.5.0.zip`, 6 991 452 bayt, SHA-256 `be8c26ea3f30af3e6beb3def7584908b18306dbe1c6168946dd2c36e694d4776` | Paket yoxlaması, 17.12.2026 |
-| Tam test | 266 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `f1e157a`, `.env` yüklənmədən |
+| Versiya | MVP-1.5.1 (Git tag: `mvp-1.5.1`, commit `04e9086`). Əvvəlki: `mvp-1.5.0`, `mvp-1.4.2`, `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.5.1.zip`, 6 992 195 bayt, SHA-256 `5e1cb160c84bc299986712757aabbd96c0898e0ed04d93a6126e287f797a7017` | Paket yoxlaması, 17.12.2026 |
+| Tam test | 271 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `04e9086`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -46,6 +46,7 @@ Son yenilənmə: 17.12.2026, buraxılış MVP-1.5.0 (paket yığılıb və yoxla
 | MVP-1.4.1: AI yoxlaması və iki düzəliş | Tamamlanıb. MVP-1.4.0 Söhbət rejimində 16 sualla real sınaq (17 çağırış, təxminən 0,01 $): 11 düzgün, 3 "məlumat yoxdur", 2 zəif, uydurma fakt tapılmadı. Zəif ikisi düzəldilib: telefon və ünvan sualı, ingiliscə cavab. Təkrar real sınaqda (5 çağırış) ikisi də düzgün cavablandı. Paket AI-siz yoxlanıb | Test: `mvp1_3.test.mjs` (12 test, saxta provayder) |
 | MVP-1.4.2: Gemini server xətası | Tamamlanıb. Səbəb: istifadəçinin iki magistratura sualında Gemini server xətası verdi, 3 xətadan sonra fasilə başladı, yaxın sual da tapılmadı. İndi server xətasında 3-cü cəhd var, fasilə 6 xətadan sonra başlayır, belə yazılışlarda yaxın FAQ-lar tapılır. Real sınaq (7 çağırış, təxminən 0,004 $): hər iki sual cavablandı; sonra göstərişin iki cümləsi qısaldılıb, son mətn real AI ilə təkrar yoxlanmayıb. 3-cü cəhd canlı xəta ilə yoxlanmayıb, yalnız testlə | Test: `mvp1_3.test.mjs` (14 test), `mvp1_1.test.mjs` |
 | MVP-1.5.0: FAQ-ları AI seçir | Tamamlanıb. Səbəb: "akademiyanın üstünlükləri" sualında sözə görə axtarış aidiyyətsiz FAQ-lar göndərirdi. İstifadəçinin razılığı ilə `maxInputTokens` 10000, `maxApiAttemptsPerMinute` 20 edilib. 25 sərbəst sualla real sınaq: 15 uyğun cavab, 7 "məlumat yoxdur" (FAQ gizlidir və ya yoxdur), 3 zəif; FAQ ilə tutuşdurmada uydurma tapılmadı. Göstəriş düzəldiləndən sonra 3 zəif sual cavablandı; qalan 22-dən yalnız 4-ü yeni göstərişlə təkrar yoxlanıb. Cəmi 64 çağırış, təxminən 0,055 $. Paket AI-siz yoxlanıb | Test: `mvp1_3.test.mjs` (19 test, saxta provayder) |
+| MVP-1.5.1: FAQ dəyişəndə uyğunlaşma | Tamamlanıb. Söhbətdə sabit qaydaların yerinə FAQ-ı AI seçir; sabit nömrələr yalnız FAQ-ın sualı dəyişməyibsə işləyir; `maxInputTokens` istifadəçinin razılığı ilə 20000-dir. Yaddaşdakı bazada real Gemini ilə sınaq (27 çağırış, təxminən 0,02 $): yeni, dəyişmiş və başqa mövzuya keçirilmiş FAQ-lar düzgün nəzərə alındı. Sınaqda tapılan iki xəta (davam sualının mövzusu, alınmayan seçimdən sonra "məlumat yoxdur") düzəldilib. 1.5.0-ın 25 sualı bu versiyada təkrar edilməyib. Cavab müddəti 1–21 s. Paket AI-siz yoxlanıb | Test: `mvp1_3.test.mjs` (24 test, saxta provayder) |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
