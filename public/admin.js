@@ -18,12 +18,10 @@ function el(tag, text, parent, className) {
 // Decorative icons for the WhatsApp simulator. They look like the app's controls but do nothing.
 const waIcons = {
   back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
-  video: 'M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z',
-  call: 'M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z',
+  search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   more: 'M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   smile: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-3.5-9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 17.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
   clip: 'M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5z',
-  camera: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',
   mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
   send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
   signal: 'M2 22h20V2z',
@@ -498,13 +496,6 @@ function whatsappSettings() {
   const phoneWrap = el('div', null, showcase, 'wa-device-stage');
   const deviceTools = el('div', null, phoneWrap, 'wa-device-tools');
   el('span', 'Canlı lokal önizləmə', deviceTools);
-  const phoneTheme = button(deviceTools, 'Qaranlıq görünüş', () => {
-    const dark = phone.classList.toggle('wa-dark');
-    phoneTheme.textContent = dark ? 'Açıq görünüş' : 'Qaranlıq görünüş';
-    phoneTheme.setAttribute('aria-pressed', String(dark));
-  });
-  phoneTheme.className = 'wa-theme-toggle';
-  phoneTheme.setAttribute('aria-pressed', 'false');
   const phone = el('div', null, phoneWrap, 'wa-phone');
   phone.setAttribute('aria-label', mvp ? 'WhatsApp simulyatorunun telefon görünüşü' : 'WhatsApp demo telefon görünüşü');
   const notch = el('div', null, phone, 'wa-notch');
@@ -526,7 +517,7 @@ function whatsappSettings() {
   el('strong', 'Polis Akademiyası', profile);
   el('small', mvp ? 'məlumat köməkçisi' : 'məlumat köməkçisi · demo', profile);
   const phoneActions = el('div', null, phoneBar, 'wa-phone-actions');
-  for (const name of ['video', 'call', 'more']) waIcon(name, phoneActions);
+  for (const name of ['search', 'more']) waIcon(name, phoneActions);
   phoneActions.setAttribute('aria-hidden', 'true');
   const chat = el('div', null, phone, 'wa-chat');
   chat.setAttribute('role', 'log');
@@ -570,7 +561,6 @@ function whatsappSettings() {
   sample.spellcheck = false;
   sample.autocomplete = 'off';
   waIcon('clip', composeBox, 'wa-icon wa-compose-icon');
-  waIcon('camera', composeBox, 'wa-icon wa-compose-icon');
   const send = el('button', null, composer, 'wa-send');
   send.setAttribute('aria-label', 'Mesajı göndər');
   // As in WhatsApp: a microphone while the field is empty, the send arrow once something is typed.
@@ -583,6 +573,7 @@ function whatsappSettings() {
   };
   sample.addEventListener('input', sendState);
   sendState();
+  el('div', null, phone, 'wa-home').setAttribute('aria-hidden', 'true');
   function showTotals(totals = {}) {
     countLabel.textContent = 'Sınaq mesajları: ' + (totals.received ?? 0) + ' · Cavab: ' +
       (totals.answered ?? 0) + ' · FAQ: ' + (totals.faqAnswered ?? 0) + ' · Xəta: ' + (totals.failed ?? 0);
