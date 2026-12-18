@@ -22,6 +22,8 @@ Lazımdır: Node.js 22.13+ və müasir brauzer. Excel idxal/ixracı üçün PATH
 | `START.bat` | Demo, `.env` yüklənmir | `http://127.0.0.1:8765/`, admin `/admin/` |
 | `START-WIFI.bat` | MVP, `.env` yüklənir, çat eyni Wi-Fi-dakı telefonlara da açılır | Telefonda `http://<Wi-Fi IP>:49214/`, admin yalnız bu kompüterdə `http://127.0.0.1:49213/admin/` |
 
+VS Code və ya PowerShell terminalında `npm start` yazmaq `START-MVP.bat`-ı açır, `npm run demo` isə demo rejimini.
+
 `START-MVP.bat` admin paneli brauzerdə açır. Port məşğuldursa, xəbərdarlıq edib dayanır. Serveri dayandırmaq üçün pəncərədə Ctrl+C basın.
 
 ### Telefondan sınaq (Wi-Fi)

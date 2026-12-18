@@ -6,8 +6,8 @@
 
 ```powershell
 npm ci --ignore-scripts
-npm start                          # demo rejimi, .env yüklənmir
-.\START-MVP.bat                    # MVP rejimi, .env ilə
+npm start                          # START-MVP.bat ilə eynidir: MVP rejimi, .env ilə, AI işləyir (Windows)
+npm run demo                       # demo rejimi, .env yüklənmir, AI yoxdur
 npm test                           # bütün testlər
 node --test tests/mvp1_0.test.mjs  # bir fayl
 node src/faq-admin.mjs stats       # FAQ sayları

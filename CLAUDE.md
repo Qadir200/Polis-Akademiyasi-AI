@@ -2,7 +2,7 @@
 
 Public FAQ assistant for the Azerbaijan Police Academy (Polis Akademiyası), serving applicants, parents and the public mainly through WhatsApp: a local web chat, an admin panel and a WhatsApp Cloud API bot, all answering from a curated FAQ database. The frozen Demo V1.0 is finished; the project is now being prepared as a separate MVP (`VERSION`, MVP-1.0.0). Real WhatsApp and public production are still disabled.
 
-**Core principle: answers come only from approved FAQ records matched locally, and any LLM failure falls back to the local answer.** By default (`presentation`) the LLM never writes answers; it only returns a JSON presentation plan (order, label, review). The opt-in `grounded` mode is the one exception: the LLM writes the answer from the matched records, and a validator checks it before anyone sees it.
+**Core principle: answers come only from approved FAQ records matched locally, and any LLM failure falls back to the local answer.** By default (`presentation`) the LLM never writes answers; it only returns a JSON presentation plan (order, label, review). The opt-in `grounded` and `chat` modes are the exceptions: the LLM writes the answer from FAQ records, and a validator checks it before anyone sees it.
 
 ## User preferences
 
@@ -34,7 +34,7 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 - Check FAQ counts, database and ZIP hashes, or run an end-to-end copy only when the task touches the database, FAQ, release or protected files. Do not repeat these checks for unrelated changes.
 - Do no extra work, audits or analysis that the task did not ask for. If you notice an important problem, do not fix it; mention it in one sentence in the report.
 
-## Project status (checked 2026-12-16)
+## Project status (checked 2026-12-18)
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -53,12 +53,18 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | MVP-0.2: search gaps, admin wording, `START-MVP.bat` | Code done; live check incomplete (Gemini 503/timeouts used up the 10 allowed calls) | `tests/mvp0_2.test.mjs`, `PROJECT_STATE.md` |
 | MVP-1.0: guides, deploy fixes, portable ZIP, tag `mvp-1.0.0` | Done; deploy files still not run on a real server | `tests/mvp1_0.test.mjs`, `CHANGELOG.md` |
 | Move to `src/`, `tests/`, `public/`, etc. (16 Dec) | Done; unit and release script paths fixed in phase 16.1 | `tests/phase16_1.test.mjs` |
-| 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started | Roadmap from the user's handover |
+| MVP-1.1: AI failure pause, "try again later" reply | Done; pause itself never seen live | `tests/mvp1_1.test.mjs` |
+| MVP-1.2.0–1.2.1: clarifying reply to "necə müraciət edim" (FAQ-031/FAQ-224), "Menyu", 2–3 nearby FAQ suggestions when no answer | Done | `tests/mvp1_2.test.mjs`, `tests/mvp1_2_1.test.mjs` |
+| MVP-1.3.0–1.3.1: `chat` answer mode (see Modes) | Done; the user switched it on in the real DB and accepted it in the simulator on 17 Dec (not a content sign-off). Real WhatsApp path untested | `tests/mvp1_3.test.mjs` |
+| MVP-1.4.0: Wi-Fi chat (`START-WIFI.bat`) | Done; never tried on a real phone | `tests/mvp1_4.test.mjs` |
+| MVP-1.4.1–1.5.2: multi-topic questions, 3rd attempt on server error, AI picks FAQs by meaning, one call for clear questions | Done; live Gemini trials in `PROJECT_STATE.md` (1.5.2: avg 4.4 s, 9 calls for 8 questions) | `tests/mvp1_3.test.mjs` |
+| 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started (deployment guide written) | Roadmap from the user's handover |
 
-- Full suite: 221/221 on 2026-12-16, after MVP-1.0. Older reports say 143, 155 or 157.
+- Current version: MVP-1.5.2 (tag `mvp-1.5.2`), portable ZIP in `exports/`. Every release so far: code commit, then a separate "PROJECT_STATE yenilendi" commit, then a git tag.
+- Full suite: 275/275 on 2026-12-18 (uncommitted source-display change, without `.env`); 271/271 on 2026-12-17 (commit `fa27ed2`). Older reports say 143, 155, 157 or 221.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
-- Database, last known state (2026-12-16), not a rule: revision 1, 245 FAQs (223 published, 18 needs_review, 4 archived), identical to the JSON seed. By confidence: published = 201 verified + 22 partially_verified; needs_review = 18 unverified; archived = 4 verified.
-- Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled, no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
+- Database, last known state (PROJECT_STATE, 2026-12-16 query), not a rule: 245 FAQs (221 published, 20 needs_review, 4 archived); FAQ-136 and FAQ-145 were edited and await approval. By confidence: 203 verified, 22 partially_verified, 20 unverified.
+- Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled with `answerMode: chat` (since 17 Dec), no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
 - **Cost risk:** the 13 Dec PROJECT_STATE says `.env` then selected Gemini with `POLIS_GEMINI_AUTHORIZED=1` and a key set, and the current `.env` has the same size and timestamp. So `START.bat --with-env` may make paid Gemini calls for non-exact questions. Get administrator consent before starting with `--with-env`, or start without it.
 - The handover calls OpenAI the main AI provider, but `.env.example` and the saved settings point to Gemini; OpenAI is only mock-tested.
 
@@ -93,9 +99,11 @@ Premium design is a priority; do not change it without explicit permission. What
 Node >= 22.13 (uses `node:sqlite`), ES modules, no build step or linter. The only npm dependency is `openai`. Excel import/export needs `python` on PATH (standard library only).
 
 ```powershell
-npm start                                   # http://127.0.0.1:8765/, admin at /admin; does NOT load .env
+npm start                                   # runs START-MVP.bat (Windows): MVP, port 49213, loads .env (cost risk)
+npm run demo                                # http://127.0.0.1:8765/, admin at /admin; does NOT load .env
 .\START.bat --with-env                      # same, but loads .env
 .\START-MVP.bat                             # MVP mode on 49213 with .env (cost risk), opens /admin/; refuses a busy port
+.\START-WIFI.bat                            # also opens the chat only to phones on the same Wi-Fi (POLIS_LAN_HOST, port 49214)
 npm test                                    # all tests (node --test)
 node --test tests/phase4.test.mjs           # one file
 node --test --test-name-pattern="Gemini" tests/phase4.test.mjs
@@ -145,6 +153,10 @@ These modes describe routing. Separately, the admin setting `answerMode` picks w
 - `presentation` (default): ordering and labels only. The setting is omitted from the saved row, because `reserveAi` compares the stored JSON with the current settings and older rows do not have it.
 - `grounded`: the LLM gets the masked question and the matched records (not the related ones) and returns `{ answer, faq_ids, insufficient }`. It uses the mini model when that model allows at least 400 output tokens (Gemini), otherwise the main model (OpenAI). `gemini-3.8-flash` took 21 s for one answer on 2026-12-16, too slow for chat; `presentation` still sends multi-part questions to it unless automatic routing is off. `checkGrounded` rejects unknown or missing FAQ IDs, and any number, date, link, phone, email, month or spelled-out number not found in the records. It also rejects an answer that drops "yalnız", "ayrılmadan", "istisna" or an academic year when a record it used has it (`CONDITION`). It does **not** catch other changed meaning (for example a flipped negation), so people must review real answers before public use. `insufficient` shows the standard "unavailable" reply. Outcomes are counted as `GROUNDED_*` in `ai_answer_totals`; provider failures are split into `TIMEOUT`, `NETWORK`, `RATE_LIMIT`, `SERVER`, `ACCESS`, `REQUEST` and `INCOMPLETE`. Grounded calls get 10 s per attempt, `presentation` 8 s; both retry once, also after a timeout (a timed-out call may still be billed). `ai_latency` keeps daily response times and timeouts per model, never text.
 
+- `chat` ("Söhbət", MVP-1.3+, not the default): grounded rules, but the AI answers every message, greetings and small talk included; facts still come only from FAQ records (`chatInstruction`, `chatFormat`, `checkChat` in `grounded-answer.mjs`). A masked message with no FAQ match still goes to the AI. When the local match is not clear, a first call (`choose`, `chooseInstruction`/`checkChoice`) has the AI pick up to 5 FAQs by meaning from the list of visible questions, then a second call writes the answer; a clear match skips the pick (one call), and if the AI finds that record unfit the full-list pick follows (`search: true`). Courtesy messages (`isCourtesy`) skip the pick. Hardcoded FAQ IDs in `answer-provider.mjs` apply only while that FAQ's question text is unchanged, so admin edits are respected. A failed pick is retried once; then the bot does not claim "no information". The menu opens on "menyu" or when the AI reply fails.
+
+**Failures (all AI modes):** a server error gets up to 3 attempts. After 6 consecutive failures the AI is paused for 60 s (shown in admin), then one call probes recovery. Key, quota and request errors never pause. A question that needed the AI gets "bir az sonra yenidən yazın" on failure, plus 2–3 nearby FAQ questions where there are any. Limits in `config/model-config.json` (raised with the user's consent): `maxInputTokens` 20000, `maxApiAttemptsPerMinute` 20.
+
 **Candidates (`grounded` only):** when the local search finds nothing certain, `candidates()` in `answer-provider.mjs` offers up to 4 visible records (score at least 0.3 and within 0.2 of the best). The AI must cite the ones it used or return `insufficient`; a rejected answer or an error shows "unavailable", never a candidate's text. Withheld, blocked, exact and alias questions produce no candidates. `maxInputTokens` usually leaves room for about 3 records. Counters: `CANDIDATE_SELECTED`, `CANDIDATE_NONE`. Generic words ("edim", "lazımdır") are dropped only here: results with and without them take turns, so neither ranking loses its best match.
 
 **Uncovered part:** the AI names an unanswered topic in `missing`; `missingNote()` shows it only in the user's own words, otherwise a generic sentence.
@@ -177,12 +189,13 @@ An LLM call needs all of: every part of the question answered locally (or candid
 - An ambiguous send is marked `uncertain` and **never resent**, to avoid duplicates. Only a 429 is retried, once.
 - The greeting appears only in the first message of a conversation, which ends after 15 idle minutes. The admin simulator keeps the same kind of context per operator (topic ID and language, never the text).
 - With `POLIS_CONTENT_MODE=mvp` no user-visible text may say "Demo". `admin.js` picks the wording from `data.mvp`; `server.mjs` replaces phrases in `index.html`, so update both when that page's text changes.
-- `demo` mode uses a fake transport and never calls an LLM. The admin simulator is local too, but it does call the LLM (paid) when AI is enabled and `answerMode` is `grounded`. `real` mode also needs `WHATSAPP_REAL_AUTHORIZED=1`, an access token and a public host.
+- `demo` mode uses a fake transport and never calls an LLM. The admin simulator is local too, but it does call the LLM (paid) when AI is enabled and `answerMode` is `grounded` or `chat` (the real DB is set to `chat`). `real` mode also needs `WHATSAPP_REAL_AUTHORIZED=1`, an access token and a public host.
+- `renderAnswer` shows the answer text only. Source and link appear when the answer is withheld, too long, or the user writes "mənbə"/"link" (source of the last topic ID); the academic year is added only when the text does not name it; the verification date is never shown. The web chat is unaffected.
 - The FAQ is Azerbaijani only. English and Russian get translated menus and a few aliased questions, not translated answers.
 
 ## Rules to preserve
 
-- Never send context IDs or WhatsApp identifiers to an LLM. Send only approved FAQ content, with one exception approved by the user for `grounded` mode: the current question, after it passes `blockedInput` and goes through `maskQuestion` (numbers, phones, emails and links masked, 300 characters). Never store or log it; the cache key holds only an HMAC of it. `presentation` mode sends no user text.
+- Never send context IDs or WhatsApp identifiers to an LLM. Send only approved FAQ content, with one exception approved by the user for `grounded` and `chat` modes: the current question, after it passes `blockedInput` and goes through `maskQuestion` (numbers, phones, emails and links masked, 300 characters). Never store or log it; the cache key holds only an HMAC of it. `presentation` mode sends no user text.
 - Do not store or log question text. Statistics are aggregate counts, and WhatsApp event IDs are stored as HMAC digests.
 - Run user input through `blockedInput`/`blocked` before using it.
 - Requests carrying `X-Polis-Public-Ingress` (set by Caddy) may reach only `/healthz` and `/webhooks/whatsapp`. Admin and chat stay local.
