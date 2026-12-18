@@ -15,6 +15,34 @@ function el(tag, text, parent, className) {
   return node;
 }
 
+// Decorative icons for the WhatsApp simulator. They look like the app's controls but do nothing.
+const waIcons = {
+  back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  video: 'M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z',
+  call: 'M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z',
+  more: 'M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  smile: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-3.5-9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 17.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
+  clip: 'M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6h-1.5z',
+  camera: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',
+  mic: 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
+  send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
+  signal: 'M2 22h20V2z',
+  wifi: 'M12 21l3.6-4.8A6 6 0 0 0 12 15a6 6 0 0 0-3.6 1.2L12 21zM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9a15 15 0 0 1 18 0l1.8-2.4C19.79 4.34 16.05 3 12 3zm0 6c-2.7 0-5.19.9-7.2 2.4l1.8 2.4A9 9 0 0 1 12 12a9 9 0 0 1 5.4 1.8l1.8-2.4A11.96 11.96 0 0 0 12 9z',
+  battery: 'M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z',
+};
+
+function waIcon(name, parent, className = 'wa-icon') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', className);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', waIcons[name]);
+  svg.append(path);
+  parent.append(svg);
+  return svg;
+}
+
 function button(parent, text, action) {
   const node = el('button', text, parent);
   node.type = 'button';
@@ -481,22 +509,32 @@ function whatsappSettings() {
   phone.setAttribute('aria-label', mvp ? 'WhatsApp simulyatorunun telefon görünüşü' : 'WhatsApp demo telefon görünüşü');
   const notch = el('div', null, phone, 'wa-notch');
   notch.setAttribute('aria-hidden', 'true');
-  const phoneBar = el('div', null, phone, 'wa-phone-bar');
-  el('span', '‹', phoneBar, 'wa-back');
+  const now = () => new Intl.DateTimeFormat('az-AZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baku' }).format(new Date());
+  const top = el('div', null, phone, 'wa-top');
+  const statusBar = el('div', null, top, 'wa-status');
+  statusBar.setAttribute('aria-hidden', 'true');
+  const clock = el('span', now(), statusBar);
+  const clockTimer = setInterval(() => {
+    if (!clock.isConnected) clearInterval(clockTimer); else clock.textContent = now();
+  }, 30_000);
+  const statusIcons = el('span', null, statusBar, 'wa-status-icons');
+  for (const name of ['signal', 'wifi', 'battery']) waIcon(name, statusIcons);
+  const phoneBar = el('div', null, top, 'wa-phone-bar');
+  waIcon('back', phoneBar, 'wa-icon wa-back');
   el('span', 'PA', phoneBar, 'wa-avatar');
   const profile = el('div', null, phoneBar, 'wa-profile');
   el('strong', 'Polis Akademiyası', profile);
   el('small', mvp ? 'məlumat köməkçisi' : 'məlumat köməkçisi · demo', profile);
-  const phoneActions = el('div', '⌕  ⋮', phoneBar, 'wa-phone-actions');
+  const phoneActions = el('div', null, phoneBar, 'wa-phone-actions');
+  for (const name of ['video', 'call', 'more']) waIcon(name, phoneActions);
   phoneActions.setAttribute('aria-hidden', 'true');
   const chat = el('div', null, phone, 'wa-chat');
   chat.setAttribute('role', 'log');
   chat.setAttribute('aria-live', 'polite');
-  const dayLabel = el('span', 'BU GÜN', chat, 'wa-day-label');
+  const dayLabel = el('span', 'Bu gün', chat, 'wa-day-label');
   dayLabel.setAttribute('aria-hidden', 'true');
   const encryption = el('p', mvp ? '🔒 Bu lokal sınaq söhbətidir. Real WhatsApp bağlantısı aktiv deyil.'
     : '🔒 Bu lokal demo söhbətidir. Real WhatsApp bağlantısı aktiv deyil.', chat, 'wa-encryption');
-  const now = () => new Intl.DateTimeFormat('az-AZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baku' }).format(new Date());
   function bubble(text, outgoing = false, label = '') {
     const row = el('div', null, chat, outgoing ? 'wa-message-row wa-outgoing' : 'wa-message-row');
     const node = el('div', null, row, outgoing ? 'wa-bubble wa-bubble-out' : 'wa-bubble wa-bubble-in');
@@ -521,17 +559,30 @@ function whatsappSettings() {
   typing.hidden = true;
   typing.innerHTML = '<span></span><span></span><span></span>';
   const composer = el('form', null, phone, 'wa-composer');
-  el('span', '☺', composer, 'wa-compose-icon').setAttribute('aria-hidden', 'true');
-  const sample = el('textarea', null, composer, 'wa-compose-input');
-  sample.placeholder = 'Mesaj yazın';
+  const composeBox = el('div', null, composer, 'wa-compose-box');
+  waIcon('smile', composeBox, 'wa-icon wa-compose-icon');
+  const sample = el('textarea', null, composeBox, 'wa-compose-input');
+  sample.placeholder = 'Mesaj';
   sample.setAttribute('aria-label', 'Sınaq mesajı');
   sample.maxLength = 500;
   sample.rows = 1;
   sample.required = true;
   sample.spellcheck = false;
   sample.autocomplete = 'off';
-  const send = el('button', '➤', composer, 'wa-send');
+  waIcon('clip', composeBox, 'wa-icon wa-compose-icon');
+  waIcon('camera', composeBox, 'wa-icon wa-compose-icon');
+  const send = el('button', null, composer, 'wa-send');
   send.setAttribute('aria-label', 'Mesajı göndər');
+  // As in WhatsApp: a microphone while the field is empty, the send arrow once something is typed.
+  const micIcon = waIcon('mic', send);
+  const sendIcon = waIcon('send', send);
+  const sendState = () => {
+    const typed = sample.value.trim() !== '';
+    micIcon.classList.toggle('wa-hidden', typed);
+    sendIcon.classList.toggle('wa-hidden', !typed);
+  };
+  sample.addEventListener('input', sendState);
+  sendState();
   function showTotals(totals = {}) {
     countLabel.textContent = 'Sınaq mesajları: ' + (totals.received ?? 0) + ' · Cavab: ' +
       (totals.answered ?? 0) + ' · FAQ: ' + (totals.faqAnswered ?? 0) + ' · Xəta: ' + (totals.failed ?? 0);
@@ -542,6 +593,7 @@ function whatsappSettings() {
     if (!value) return;
     bubble(value, true);
     sample.value = '';
+    sendState();
     typing.hidden = false;
     chat.append(typing);
     chat.scrollTop = chat.scrollHeight;
