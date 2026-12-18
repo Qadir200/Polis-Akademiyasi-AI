@@ -27,6 +27,13 @@ export const blockedInput = question => blockedKind(question, normalize(question
 // Published FAQ text may carry the listed official contacts; any other number or address still blocks the record.
 const officialEmails = contentPolicy.officialContacts.emails.map(email =>
   new RegExp('(?<![\\w.+-])' + email.replaceAll('.', '\\.') + '(?!\\.?\\w)', 'giu'));
+// The first official number, written as people dial it: 124543457 -> (012) 454-34-57.
+const mainPhone = contentPolicy.officialContacts.phones[0];
+export const heldMessage = 'Bu barədə hazırda dəqiq məlumatım yoxdur. Ətraflı öyrənmək üçün Akademiyaya zəng edə bilərsiniz: (0' +
+  mainPhone.slice(0, 2) + ') ' + mainPhone.slice(2, 5) + '-' + mainPhone.slice(5, 7) + '-' + mainPhone.slice(7) + '.';
+// "mənbə" or "link" after an answer asks for the source of the last topic.
+export const sourceRequest = question => /^(?:menbe|menbesi|menbeler|link|linki|linkler|source|sources)$/u.test(normalize(question));
+
 const officialPhone = value => contentPolicy.officialContacts.phones.some(phone =>
   [phone, '0' + phone, '994' + phone, phone.slice(2)].includes(value.replace(/\D/gu, '')));
 export function blockedEvidence({ question, answer }) {
@@ -179,9 +186,14 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     source: { name: row.source_name, url: row.source_url },
   });
   // A withheld admission record still sets the topic for a follow-up question; only its ID is passed on.
+  // MVP: a record that cannot be shown gets a short, human reply with the official phone and no document name.
+  // Its source stays in the object only for a "mənbə" request; "held" lets chat mode search the visible records.
   const answer = row => {
     const result = respond(row);
-    return result.kind !== 'answer' && row && isAdmission(row) ? { ...result, topicId: row.id } : result;
+    if (result.kind === 'answer' || !row) return result;
+    const { contact, ...rest } = result;
+    const held = mvp ? { ...rest, message: heldMessage, held: true } : result;
+    return isAdmission(row) ? { ...held, topicId: row.id } : held;
   };
   const respond = row => {
     if (demoRisk(row)) return demoHold();

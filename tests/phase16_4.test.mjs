@@ -53,7 +53,7 @@ test('Davam sualı: simulyatorda ardıcıllıq düzgün işləyir', async t => {
   await ask('Təhsil neçə ildir? Bəs qiyabi?');
   assert.match(await ask('Bəs qiyabi?'), /orta təhsillilər üçün 5 il/u);
   assert.match(await ask('Bəs magistratura?'), /magistr/iu);
-  assert.match(await ask('Qəbul üçün yaş həddi nədir?'), /aktual qəbul məlumatı/u);
+  assert.match(await ask('Qəbul üçün yaş həddi nədir?'), /^Bu barədə hazırda dəqiq məlumatım yoxdur\. .*\(012\) 454-34-57\.$/u);
   assert.match(await ask('Bəs qiyabi?'), /yalnız polis əməkdaşları/u);
   assert.equal(local.answer('Qəbul üçün yaş həddi nədir? Bəs qiyabi?').id, 'FAQ-131');
 });

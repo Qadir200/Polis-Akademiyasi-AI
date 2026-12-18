@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
-import { blockedInput, normalize } from './answer-provider.mjs';
+import { blockedInput, normalize, sourceRequest } from './answer-provider.mjs';
 import { contact, labelAnswer, locale, menu, questionId, routeText } from './whatsapp-menu.mjs';
 import { createWhatsappDemoTransport, createWhatsappTransport } from './whatsapp-transport.mjs';
 
@@ -31,8 +31,9 @@ const namesYear = (message, year) => {
   return Boolean(to) && new RegExp(from + '\\s*[/-]\\s*' + to, 'u').test(message);
 };
 
-// The source is shown only when the user needs it: the answer itself is withheld or too long,
-// or the user asked for it ("mənbə"). The academic year is added when the answer does not name it.
+// The source is shown only when the user needs it: the answer is too long, the user asked for it ("mənbə"),
+// or, outside MVP, the answer is withheld. A held MVP record already names the phone in its text.
+// The academic year is added when the answer does not name it.
 export function renderAnswer(result, { sources: wanted = false } = {}) {
   const answers = result.answers ?? [result];
   const limit = Math.floor(3440 / answers.length);
@@ -40,8 +41,10 @@ export function renderAnswer(result, { sources: wanted = false } = {}) {
     const sources = answer.sources ?? (answer.source ? [answer.source] : []);
     const contact = answer.contact;
     const readableLink = url => url && url.length <= 300 ? url : 'https://www.pa.edu.az/';
+    // Long legal titles are cut at a word, not in the middle of one.
+    const title = name => name.length <= 100 ? name : name.slice(0, 99).replace(/\s+\S*$/u, '') + '…';
     const reference = (showSources, years) => [
-      ...(showSources ? sources.map(source => 'Mənbə: ' + source.name.slice(0, 100) + '\n' + readableLink(source.url)) : []),
+      ...(showSources ? sources.map(source => 'Mənbə: ' + title(source.name) + '\n' + readableLink(source.url)) : []),
       years.length > 0 && ('Tədris ili: ' + years.join(', ')),
       contact && ([contact.label && ('Rəsmi əlaqə: ' + contact.label), readableLink(contact.source?.url)].filter(Boolean).join('\n')),
     ].filter(Boolean).join('\n');
@@ -49,13 +52,12 @@ export function renderAnswer(result, { sources: wanted = false } = {}) {
     // If an editor saves a large answer, keep the source without presenting a truncated condition as complete.
     const long = answer.message.length > limit - reference(true, allYears).length - 2;
     const message = long ? 'Ətraflı cavab üçün aşağıdakı rəsmi mənbəyə baxın.' : answer.message;
-    const showSources = wanted || long || answer.kind !== 'answer';
+    const showSources = wanted || long || answer.showSource || (answer.kind !== 'answer' && !answer.held);
     const years = wanted || long ? allYears : allYears.filter(year => !namesYear(message, year));
     return [message, reference(showSources, years)].filter(Boolean).join('\n\n');
   }).join('\n\n').slice(0, 3550);
 }
 
-const sourceRequest = /^(?:menbe|menbesi|menbeler|link|linki|linkler|source|sources)$/u;
 
 function inputMessage(message) {
   if (!wamid(message?.id) || message.group_id) return;
@@ -220,7 +222,7 @@ export function createWhatsappService(store, { provider, local, env = process.en
       interactive = menu(lang, 'home', topics, (previous ? '' : greeting + '\n\n') +
         'Mövzu seçin və ya sualınızı yazın. Şəxsi məlumat və sənəd göndərməyin.');
       nextId = undefined;
-    } else if (sourceRequest.test(normalize(text))) {
+    } else if (sourceRequest(text)) {
       // Only the topic ID is kept between messages, so the source comes from the record, never from earlier text.
       const record = previous?.id ? local.reference?.(previous.id) : undefined;
       outgoing = record

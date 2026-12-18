@@ -44,7 +44,8 @@ function bubble(message, outgoing = false) {
 function showResponse(data) {
   const node = bubble(data.message);
   if (data.year) element('small', 'Tədris ili · ' + data.year, node);
-  for (const source of data.sources ?? [data.source]) sourceLine(node, source);
+  // A record that cannot be shown names the phone in its text; its source appears only when asked for ("mənbə").
+  if (!data.held || data.showSource) for (const source of data.sources ?? [data.source]) sourceLine(node, source);
   if (data.contact?.tel) {
     const line = element('small', 'Akademiyanın telefonu · ', node);
     element('a', data.contact.label, line).href = 'tel:' + data.contact.tel;

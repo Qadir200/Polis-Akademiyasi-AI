@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { blockedInput, neutral } from './answer-provider.mjs';
+import { blockedInput, neutral, sourceRequest } from './answer-provider.mjs';
 import { bakuDate } from './faq-repository.mjs';
 import { candidateInstruction, chatFormat, chatInstruction, checkChat, checkChoice, checkGrounded, chooseFormat, chooseInstruction, chooseList, groundedFormat, groundedInstruction, isCourtesy, maskQuestion, missingNote, mustKeep, partlyMissing } from './grounded-answer.mjs';
 import { modes, readModelConfig } from './rag-service.mjs';
@@ -192,6 +192,13 @@ export function createHybridAI(store, local, {
     },
     // "search" makes the AI go through all questions even when the local match looks clear.
     async answer(question, previousId, { record = true, search = false } = {}) {
+      // "mənbə" asks for the source of the last topic; only its ID is known, never earlier text.
+      if (sourceRequest(question)) {
+        const reference = previousId ? local.reference(previousId) : undefined;
+        return reference
+          ? { ...reference, message: 'Son mövzunun rəsmi mənbəyi:', showSource: true, topicId: previousId, mode: modes.LOCAL_FAQ }
+          : { kind: 'talk', message: 'Mənbəni göstərmək üçün əvvəlcə sualınızı yazın.', mode: modes.LOCAL_FAQ };
+      }
       const current = settings();
       const chat = current.answerMode === 'chat';
       const grounded = chat || current.answerMode === 'grounded';
@@ -229,6 +236,8 @@ export function createHybridAI(store, local, {
           const named = chosen.filter(local.answersItself).slice(0, 3).map(record => record.question);
           if (named.length && plan.answers.length === 1 && plan.answers[0].kind !== 'answer') plan = { ...plan, suggestions: [named] };
         }
+        // A held record and no visible match, or no working AI: the short reply with the phone, without a second call.
+        if (!chosen?.length && plan.answers.every(item => item.held)) return finish();
       }
       const matched = offered ? [] : plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
       const records = offered ? [...offered.records] : [...new Set(matched)];
@@ -320,7 +329,7 @@ export function createHybridAI(store, local, {
       if (!selected && offered && (busy || chat)) {
         // The records may hold the answer, so do not claim that no information exists.
         const groups = offered.groups.values();
-        return finish(undefined, local.suggest(plan).map((item, i) => item.kind !== 'answer' && (groups.next().value.length || chat) &&
+        return finish(undefined, local.suggest(plan).map((item, i) => item.kind !== 'answer' && (groups.next().value.length || chat) && !item.held &&
           !plan.suggestions[i].length ? { ...item, message: busyMessage } : item));
       }
       if (!selected || JSON.stringify(settings()) !== JSON.stringify(current)) return finish(undefined, local.suggest(plan));
@@ -329,6 +338,7 @@ export function createHybridAI(store, local, {
         // Small talk has no source and is not a question without an answer.
         if (selected.output.talk) return finish(selected.mode, [{ kind: 'talk', message: selected.output.talk,
           ...(previousId ? { topicId: previousId } : {}) }], { ...plan, answers: [], related: [] });
+        if (selected.output.unknown && plan.answers.every(item => item.held)) return finish();
         if (selected.output.unknown && clear) return ai.answer(question, previousId, { record, search: true });
         // A close local match is better than no answer.
         if (selected.output.unknown && plan.answers.every(item => item.kind === 'answer')) return finish();

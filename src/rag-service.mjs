@@ -50,10 +50,13 @@ export function createRagService(store, { date = bakuDate, config = readModelCon
       if (hint) {
         hints.push(result.id);
         groups.push([hint]);
+      } else if (chat && candidates && result.held) {
+        // The held record is never offered: the AI looks among the visible questions only.
+        groups.push([]);
       } else if (candidates && result.kind !== 'answer') {
         groups.push(result.kind === 'unavailable' ? local.candidates(part, context, config.evidenceLimit) : undefined);
       }
-      suggestions.push(result.kind === 'unavailable' ? local.suggestions(part, context) : []);
+      suggestions.push(result.kind === 'unavailable' && !result.held ? local.suggestions(part, context) : []);
       context = result.id ?? result.topicId ?? context;
       return result;
     });
