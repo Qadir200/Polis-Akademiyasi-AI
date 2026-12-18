@@ -288,7 +288,7 @@ test('Grounded: WhatsApp real rejimi (mock transport) cavabı limit daxilində v
   assert.equal(calls.length, 1);
   assert.equal(/15550101000|wamid/u.test(JSON.stringify(calls)), false);
   assert.ok(sent[0].includes(long));
-  assert.match(sent[0], /Mənbə: /u);
+  assert.doesNotMatch(sent[0], /Mənbə: /u);
   assert.ok(sent[0].length <= 4096);
 });
 

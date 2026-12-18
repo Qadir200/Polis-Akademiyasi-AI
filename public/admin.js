@@ -616,6 +616,12 @@ function whatsappSettings() {
     event.preventDefault();
     run(() => submitMessage(sample.value));
   });
+  // Enter sends, Shift+Enter adds a new line.
+  sample.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    composer.requestSubmit();
+  });
 }
 
 function render(next, row) {

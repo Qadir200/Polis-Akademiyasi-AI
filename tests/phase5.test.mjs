@@ -109,8 +109,9 @@ test('İnteraktiv menyu, dil seçimi, FAQ qısayolu və əlaqə', async t => {
   await post(event([choose('shortcut', shortcut), choose('rus', 'lang:ru'),
     message('question', 'Сколько длится обучение?', { from_user_id: bsuid }), choose('contact', 'contact')]));
   await service.drain();
-  assert.match(sent[2].body, /Official FAQ answer.*Mənbə:/su);
-  assert.match(sent[4].body, /Ответ из официальной базы.*Mənbə:/su);
+  assert.match(sent[2].body, /Official FAQ answer/u);
+  assert.match(sent[4].body, /Ответ из официальной базы/u);
+  assert.doesNotMatch(sent[2].body + sent[4].body, /Mənbə:/u);
   assert.match(sent[5].body, /Официальные контакты.*https:/su);
 });
 
@@ -143,18 +144,20 @@ test('İmzalı webhook dəqiqəlik həddi tətbiq edir və yeni pəncərədə a�
 test('Salamlaşma, altı mövzu, FAQ mənbəyi, davam konteksti və dublikat', async t => {
   const { service, post, sent } = await setup(t);
   const payload = event([message('one', 'Salam'), message('two', '3'),
-    message('three', 'Tehsil nece ildi?'), message('four', 'Bəs qiyabi?')]);
+    message('three', 'Tehsil nece ildi?'), message('four', 'Bəs qiyabi?'), message('five', 'Mənbə')]);
   assert.equal((await post(payload)).status, 200);
   await service.drain();
-  assert.equal(sent.length, 4);
+  assert.equal(sent.length, 5);
   assert.match(sent[0].body, /Salam!.*6\./su);
   assert.match(sent[1].body, /3\.1/u);
-  assert.match(sent[2].body, /Mənbə:.+https:/su);
+  assert.doesNotMatch(sent[2].body, /Mənbə:|Bazadakı yoxlama/u);
   assert.match(sent[3].body.toLocaleLowerCase('az'), /qiyabi/u);
+  assert.match(sent[4].body, /^Son mövzunun rəsmi mənbəyi:\n\nMənbə:.+\nhttps:/su);
+  assert.doesNotMatch(sent[4].body, /Bazadakı yoxlama/u);
   assert.equal((await post(payload)).status, 200);
   await service.drain();
-  assert.equal(sent.length, 4);
-  assert.deepEqual(service.admin().counts, { received: 4, accepted: 4, duplicates: 4, faqAnswered: 2, navigation: 2 });
+  assert.equal(sent.length, 5);
+  assert.deepEqual(service.admin().counts, { received: 5, accepted: 5, duplicates: 5, faqAnswered: 2, navigation: 3 });
 });
 
 test('Çatdırılma statusları təkrarlanmır və geriyə getmir', async t => {
@@ -246,7 +249,7 @@ test('Real rejim mock Graph ilə WABA yoxlaması, BSUID və hibrid yönləndirm�
   const body = JSON.parse(graphCalls[1].input.body);
   assert.equal(body.recipient, bsuid);
   assert.equal(body.to, undefined);
-  assert.match(body.text.body, /Mənbə:/u);
+  assert.doesNotMatch(body.text.body, /Mənbə:/u);
   assert.equal(JSON.stringify(service.admin()).includes(bsuid), false);
 });
 
@@ -304,8 +307,11 @@ test('Telefon tələb etməyən lokal simulyasiya ayrıca statistika saxlayır',
   assert.match(hello.text, /Salam!/u);
   assert.equal(hello.interactive.type, 'list');
   const faq = await service.simulate('editor', { text: 'Tehsil nece ildi?' });
-  assert.match(faq.text, /Mənbə:/u);
+  assert.doesNotMatch(faq.text, /Mənbə:/u);
   assert.equal(faq.outcome, 'faqAnswered');
+  await service.simulate('reader', { text: 'Tehsil nece ildi?' });
+  assert.match((await service.simulate('reader', { text: 'Mənbə?' })).text, /Mənbə:.+\nhttps:/su);
+  assert.match((await service.simulate('newcomer', { text: 'link' })).text, /əvvəlcə sualınızı yazın/u);
   const missing = await service.simulate('editor', { text: 'Nece bal lazimdi?' });
   assert.equal(missing.outcome, 'fallback');
   assert.match(missing.text, /Rəsmi əlaqə:/u);
@@ -316,7 +322,7 @@ test('Telefon tələb etməyən lokal simulyasiya ayrıca statistika saxlayır',
   assert.equal((await service.simulate('editor', { text: 'Salam' })).status, 200);
   assert.equal((await service.simulate('editor', { text: 'Salam' })).status, 200);
   assert.equal((await service.simulate('editor', { text: 'Salam' })).status, 429);
-  assert.deepEqual(service.admin().simulation, { received: 6, answered: 6, faqAnswered: 1, fallback: 2, navigation: 3 });
+  assert.deepEqual(service.admin().simulation, { received: 9, answered: 9, faqAnswered: 2, fallback: 2, navigation: 5 });
   assert.equal(JSON.stringify(service.admin()).includes(marker), false);
   assert.deepEqual(service.admin().counts, {});
   assert.deepEqual(store.requestStats().counts, {});
@@ -494,7 +500,7 @@ test('Xarici AI xətası saxta Meta nəqliyyatında lokal FAQ cavabına qayıdı
   assert.equal((await post(event([message('fallback', 'Tehsil nece ildi?')]))).status, 200);
   await service.drain();
   assert.equal(deliveries.length, 1);
-  assert.match(deliveries[0], /Mənbə:/u);
+  assert.doesNotMatch(deliveries[0], /Mənbə:/u);
   assert.equal(service.admin().counts.localFallback, 1);
   assert.equal(service.admin().counts.faqAnswered, 1);
 });

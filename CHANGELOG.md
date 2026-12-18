@@ -1,5 +1,10 @@
 # Dəyişiklik tarixçəsi
 
+## Buraxılmayıb — 18 dekabr 2026
+
+- WhatsApp və simulyatorda mənbə, link və tədris ili hər cavabın altında göstərilmir. Mənbə yalnız cavab verilə bilməyəndə, cavab çox uzun olanda və ya istifadəçi "mənbə"/"link" yazanda çıxır. Tədris ili cavab mətnində yoxdursa əlavə olunur. "Bazadakı yoxlama tarixi" artıq istifadəçiyə göstərilmir. Veb çat dəyişməyib.
+- Simulyatorda Enter mesajı göndərir, Shift+Enter yeni sətir açır.
+
 ## MVP-1.5.2 — 17 dekabr 2026
 
 - Söhbət rejimində FAQ-a açıq-aydın uyğun gələn sual bir çağırışla cavablanır. AI həmin FAQ-ı uyğun saymasa, bütün siyahıya baxılır.

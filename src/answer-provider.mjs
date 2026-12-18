@@ -246,6 +246,8 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
     unavailable,
     isExact: question => exactIndex.has(normalize(question)),
     publicRecord,
+    // The same answer object as for the record's own question, so a withheld record keeps its redirect source.
+    reference: id => byId.has(id) ? answer(byId.get(id)) : undefined,
     // "Bəs qiyabi?" makes sense only with the previous topic, which is never sent to the AI.
     followsUp(question, previousId) {
       const q = normalize(question).replace(/^bes /u, '');

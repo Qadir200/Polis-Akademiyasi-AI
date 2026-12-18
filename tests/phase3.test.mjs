@@ -99,7 +99,7 @@ test('Admin HTTP əməliyyatları, audit, indeks, import və çıxış', async t
     const result = await request('whatsapp-simulate', { text: 'Tehsil nece ildi?' });
     assert.equal(result.status, 200);
     const { text, outcome, mockMode } = await result.json();
-    assert.match(text, /Mənbə:.*https:/su);
+    assert.doesNotMatch(text, /Mənbə:|Bazadakı yoxlama/u);
     assert.equal(outcome, 'faqAnswered');
     assert.equal(mockMode, 'MINI_AI');
     const snapshot = await state();

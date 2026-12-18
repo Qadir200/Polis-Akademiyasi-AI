@@ -25,27 +25,37 @@ function topicMenu(topics) {
   return topics.map((topic, index) => (index + 1) + '. ' + topic.label).join('\n');
 }
 
-function renderAnswer(result) {
+// A range such as 2026/2027 names the academic year; a date such as 31.10.2026 does not.
+const namesYear = (message, year) => {
+  const [from, to] = year.split('/');
+  return Boolean(to) && new RegExp(from + '\\s*[/-]\\s*' + to, 'u').test(message);
+};
+
+// The source is shown only when the user needs it: the answer itself is withheld or too long,
+// or the user asked for it ("mənbə"). The academic year is added when the answer does not name it.
+export function renderAnswer(result, { sources: wanted = false } = {}) {
   const answers = result.answers ?? [result];
   const limit = Math.floor(3440 / answers.length);
   return answers.map(answer => {
     const sources = answer.sources ?? (answer.source ? [answer.source] : []);
     const contact = answer.contact;
     const readableLink = url => url && url.length <= 300 ? url : 'https://www.pa.edu.az/';
-    const reference = [
-      ...sources.map(source => 'Mənbə: ' + source.name.slice(0, 100) + '\n' + readableLink(source.url) +
-        (source.checked ? '\nBazadakı yoxlama tarixi: ' + source.checked.split('-').reverse().join('.') : '')),
-      answer.year && ('Tədris ili: ' + answer.year),
+    const reference = (showSources, years) => [
+      ...(showSources ? sources.map(source => 'Mənbə: ' + source.name.slice(0, 100) + '\n' + readableLink(source.url)) : []),
+      years.length > 0 && ('Tədris ili: ' + years.join(', ')),
       contact && ([contact.label && ('Rəsmi əlaqə: ' + contact.label), readableLink(contact.source?.url)].filter(Boolean).join('\n')),
     ].filter(Boolean).join('\n');
-    const room = limit - reference.length - 2;
+    const allYears = answer.year ? answer.year.split(', ') : [];
     // If an editor saves a large answer, keep the source without presenting a truncated condition as complete.
-    const message = answer.message.length > room
-      ? 'Ətraflı cavab üçün aşağıdakı rəsmi mənbəyə baxın.'
-      : answer.message;
-    return [message, reference].filter(Boolean).join('\n\n');
+    const long = answer.message.length > limit - reference(true, allYears).length - 2;
+    const message = long ? 'Ətraflı cavab üçün aşağıdakı rəsmi mənbəyə baxın.' : answer.message;
+    const showSources = wanted || long || answer.kind !== 'answer';
+    const years = wanted || long ? allYears : allYears.filter(year => !namesYear(message, year));
+    return [message, reference(showSources, years)].filter(Boolean).join('\n\n');
   }).join('\n\n').slice(0, 3550);
 }
+
+const sourceRequest = /^(?:menbe|menbesi|menbeler|link|linki|linkler|source|sources)$/u;
 
 function inputMessage(message) {
   if (!wamid(message?.id) || message.group_id) return;
@@ -210,6 +220,12 @@ export function createWhatsappService(store, { provider, local, env = process.en
       interactive = menu(lang, 'home', topics, (previous ? '' : greeting + '\n\n') +
         'Mövzu seçin və ya sualınızı yazın. Şəxsi məlumat və sənəd göndərməyin.');
       nextId = undefined;
+    } else if (sourceRequest.test(normalize(text))) {
+      // Only the topic ID is kept between messages, so the source comes from the record, never from earlier text.
+      const record = previous?.id ? local.reference?.(previous.id) : undefined;
+      outgoing = record
+        ? renderAnswer({ ...record, message: 'Son mövzunun rəsmi mənbəyi:' }, { sources: true })
+        : 'Mənbəni göstərmək üçün əvvəlcə sualınızı yazın.';
     } else {
       const selection = /^([1-6])(?:\.([1-9]))?$/u.exec(text);
       const topic = selection && topics[Number(selection[1]) - 1];
