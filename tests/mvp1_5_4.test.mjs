@@ -106,3 +106,23 @@ test('Mənbə: istənəndə link verilir, həm veb çatda, həm WhatsApp-da', as
   assert.match(first.text, /\(012\) 454-34-57\./u);
   assert.match((await service.simulate('editor', { text: 'mənbə' })).text, /Mənbə: .+\nhttps:/su);
 });
+
+test('Bütün "məlumat yoxdur" cavabları eynidir: telefonlu qısa mətn, blok və link yoxdur', async t => {
+  const question = 'Akademiyanın yanında metro stansiyası varmı?';
+  const { ai, local, store, calls } = setup(t, { choose: () => ({ ids: [] }),
+    respond: () => ({ kind: 'unknown', answer: 'Təəssüf ki, bu barədə məlumatım yoxdur.', faq_ids: [], missing: '' }) });
+  const plain = local.answer('Kosmosa uçuş proqramı varmı?');
+  assert.equal(plain.message, heldMessage);
+  assert.equal(plain.contact, undefined);
+  assert.equal(renderAnswer(plain), heldMessage);
+  const reply = await ai.answer(question);
+  assert.equal(calls.length, 1);
+  assert.equal(reply.message, heldMessage);
+  assert.equal(reply.contact, undefined);
+  assert.equal(renderAnswer(reply), heldMessage);
+  const service = createWhatsappService(store, { local, provider: ai, env: {}, mvp: true });
+  t.after(() => service.stop());
+  const text = (await service.simulate('editor', { text: question })).text;
+  assert.doesNotMatch(text, /Rəsmi əlaqə|https:|Təəssüf/u);
+  assert.match(text, /\(012\) 454-34-57\.$/u);
+});

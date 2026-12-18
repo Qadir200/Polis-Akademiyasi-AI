@@ -2,6 +2,7 @@
 
 ## Buraxılmayıb — 18 dekabr 2026
 
+- MVP: bütün "məlumat yoxdur" cavabları (tapılmayan sual, AI-nin "məlumatım yoxdur" cavabı) eyni qısa telefonlu mətndir, "Rəsmi əlaqə" bloku və link yoxdur.
 - MVP: təsdiqlənməmiş və ya köhnəlmiş FAQ-a düşən sualda sənəd adı və link əvəzinə qısa mətn çıxır: "Bu barədə hazırda dəqiq məlumatım yoxdur. Ətraflı öyrənmək üçün Akademiyaya zəng edə bilərsiniz: (012) 454-34-57." Söhbət rejimində AI əvvəlcə açıq FAQ-lar arasında cavab axtarır; gizli FAQ-ın mətni AI-yə getmir. Veb çatda da "mənbə" yazanda son mövzunun linki verilir.
 - WhatsApp və simulyatorda mənbə, link və tədris ili hər cavabın altında göstərilmir. Mənbə yalnız cavab verilə bilməyəndə, cavab çox uzun olanda və ya istifadəçi "mənbə"/"link" yazanda çıxır. Tədris ili cavab mətnində yoxdursa əlavə olunur. "Bazadakı yoxlama tarixi" artıq istifadəçiyə göstərilmir. Veb çat dəyişməyib.
 - Simulyatorda Enter mesajı göndərir, Shift+Enter yeni sətir açır.

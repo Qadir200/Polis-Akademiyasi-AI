@@ -169,7 +169,10 @@ export function createLocalProvider({ faqs, metadata }, date = bakuDate, { demoS
       ? { label: '(012) 454-34-57', tel: '+994124543457', source: source(contactRow) }
       : { source: { name: 'Polis Akademiyasının rəsmi saytı', url: 'https://www.pa.edu.az/' } },
   });
-  const unavailable = () => fallback('unavailable', 'Bu suala dair təsdiqlənmiş və aktual məlumat tapa bilmədim. Dəqiqləşdirmək üçün Polis Akademiyası ilə əlaqə saxlayın.');
+  // MVP: every "no information" reply is the same short text with the phone, without a contact block or link.
+  // "standard" keeps the AI from replacing it with its own wording.
+  const unavailable = () => mvp ? { kind: 'unavailable', message: heldMessage, standard: true }
+    : fallback('unavailable', 'Bu suala dair təsdiqlənmiş və aktual məlumat tapa bilmədim. Dəqiqləşdirmək üçün Polis Akademiyası ilə əlaqə saxlayın.');
   const old = () => ({
     ...fallback('stale', 'Bu dövr üçün aktual qəbul məlumatı tapa bilmədim. Cari məlumat üçün Akademiyanın elanlarını yoxlayın.'),
     source: { name: 'Polis Akademiyasının elanları', url: 'https://www.pa.edu.az/?/az/announces/' },

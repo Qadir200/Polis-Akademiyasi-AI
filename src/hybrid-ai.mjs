@@ -345,7 +345,9 @@ export function createHybridAI(store, local, {
         // Without a search among the questions nobody knows whether the information exists.
         if (selected.output.unknown && !searched) return finish(undefined, local.suggest(plan).map((item, i) => item.kind === 'unavailable' &&
           !plan.suggestions[i].length ? { ...item, message: busyMessage } : item));
-        if (selected.output.unknown) return finish(selected.mode, [{ ...local.unavailable(), message: selected.output.unknown }],
+        // In MVP the standard reply with the phone replaces the AI's own "no information" wording.
+        const gap = local.unavailable();
+        if (selected.output.unknown) return finish(selected.mode, [gap.standard ? gap : { ...gap, message: selected.output.unknown }],
           { ...plan, answers: [{ kind: 'unavailable' }], related: [] });
         const { ids } = selected.output;
         const used = offered.records.filter(record => ids.includes(record.id));
