@@ -1,14 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 17.12.2026, buraxılış MVP-1.5.2 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
+Son yenilənmə: 19.12.2026, buraxılış MVP-1.5.3 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.5.2 (Git tag: `mvp-1.5.2`, commit `fa27ed2`). Əvvəlki: `mvp-1.5.1`, `mvp-1.5.0`, `mvp-1.4.2`, `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.5.2.zip`, 6 992 426 bayt, SHA-256 `b90f5168d0e1a60ee8c250f4230345033ea05d25811bb431d195e1e96a9f2bd7` | Paket yoxlaması, 17.12.2026 |
-| Tam test | 271 keçdi, 0 uğursuz | Test: `npm test`, 17.12.2026, commit `fa27ed2`, `.env` yüklənmədən |
+| Versiya | MVP-1.5.3 (Git tag: `mvp-1.5.3`, commit `f1dd0a9`). Əvvəlki: `mvp-1.5.2`, `mvp-1.5.1`, `mvp-1.5.0`, `mvp-1.4.2`, `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.5.3.zip`, 6 990 687 bayt, SHA-256 `d3c0945fcc636fb6831c4990671cdbed2e5dbf61b95cb228617a427e1e6df2a3`. Əvvəlki 1.5.2 ZIP də `exports`-dadır | Paket yoxlaması, 19.12.2026 |
+| Tam test | 282 keçdi, 0 uğursuz | Test: `npm test`, 19.12.2026, commit `f1dd0a9`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -55,6 +55,7 @@ Son yenilənmə: 17.12.2026, buraxılış MVP-1.5.2 (paket yığılıb və yoxla
 | Buraxılmamış (18.12.2026): WhatsApp-da mənbə yalnız lazım olanda, simulyatorda Enter | Kod tamamlanıb, commit `c8d5ccf`, paket yoxdur. Mənbə və link yalnız cavab verilməyəndə, uzun cavabda və "mənbə"/"link" sorğusunda; tədris ili cavabda yazılmayanda; yoxlama tarixi göstərilmir. Brauzerdə və real AI ilə yoxlanmayıb. Tam test 275/275, `.env` yüklənmədən | Test: `mvp1_5_3.test.mjs` (4 test), `phase5.test.mjs` |
 | Buraxılmamış (18.12.2026): gizli FAQ-a insani cavab | Kod tamamlanıb. MVP-də gizli və köhnəlmiş FAQ telefonlu qısa mətn verir (sənəd adı, link yoxdur); Söhbətdə AI əvvəlcə açıq FAQ-lar arasında axtarır, gizli FAQ-ın mətni getmir; veb çatda da "mənbə". Yaddaşdakı bazada real Gemini: 6 sual, 17 çağırış, təxminən 0,015 $ (dəqiq məbləğ çap olunmayıb), 7–13 s. 2 sual telefonlu mətn aldı, 2-si açıq FAQ-dan cavab aldı, 1 sual (gizli FAQ-a düşmədi) AI-nin "məlumat yoxdur" mətnini, 1 sual AI cavabı rədd olunduqdan sonra 2 yaxın açıq sual aldı. "İmtahan dili" cavabını insan yoxlamalıdır. Brauzerdə yoxlanmayıb | Test: `mvp1_5_4.test.mjs` (6 test); tam test 281/281 |
 | Buraxılmamış (18.12.2026): vahid "məlumat yoxdur" cavabı | Kod tamamlanıb. MVP-də tapılmayan sual və AI-nin "məlumatım yoxdur" cavabı da telefonlu qısa mətn verir, "Rəsmi əlaqə" bloku və link yoxdur. Real AI ilə yoxlanmayıb | Test: `mvp1_5_4.test.mjs` (7 test); tam test 282/282 |
+| MVP-1.5.3 buraxılışı | Tamamlanıb. Yuxarıdakı üç buraxılmamış dəyişiklik, yeni simulyator görünüşü və `npm start` bu versiyadadır. Paket `.env` olmayan `git archive` surətindən yığılıb; baza real bazanın oxuma rejimli surətidir: 245 FAQ (221/20/4), məzmun real baza ilə eyni; admin hesabı, tarixçə, statistika, WhatsApp hadisələri boşdur; AI və WhatsApp söndürülüb. Açılmış paketdə manifest 4354/4354 uyğundur, `.env`, log, test yoxdur, ZIP yolları `/` ilədir. Server (`mvp`, `.env`-siz) açıldı: `/healthz` və `/readyz` 200, ünvan sualı FAQ-209-dan cavablandı, bazada olmayan sual telefonlu mətn aldı, səhifədə "Demo" sözü yoxdur. Real AI, Linux və real serverdə sınanmayıb | Paket yoxlaması, 19.12.2026 |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |
