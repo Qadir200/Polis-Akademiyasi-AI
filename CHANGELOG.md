@@ -1,5 +1,9 @@
 # Dəyişiklik tarixçəsi
 
+## Buraxılmayıb — 20 dekabr 2026
+
+- Söhbət rejimində AI "yalnız", "ayrılmadan" və ya "istisna" şərtini yazmayanda cavab itmir: təkrar sorğu çatmayan sözü AI-yə deyir, yenə alınmasa, FAQ-ın həmin cümləsi cavabın sonuna əlavə olunur.
+
 ## MVP-1.5.3 — 19 dekabr 2026
 
 - MVP: bütün "məlumat yoxdur" cavabları (tapılmayan sual, AI-nin "məlumatım yoxdur" cavabı) eyni qısa telefonlu mətndir, "Rəsmi əlaqə" bloku və link yoxdur.

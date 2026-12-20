@@ -297,9 +297,10 @@ export function createHybridAI(store, local, {
       const matched = offered ? [] : plan.answers.map(item => plan.evidence.find(record => record.id === item.id));
       const records = offered ? [...offered.records] : [...new Set(matched)];
       // Send approved FAQ content only. Grounded mode adds the masked question; a context ID is never sent.
+      let missed, spare;
       const makeInput = () => JSON.stringify(grounded ? {
         question: masked, faqs: records.map(record => ({ id: record.id, question: record.question, answer: neutral(record.answer), year: record.year,
-          ...(chat ? { keep: mustKeep(record) } : {}) })),
+          ...(chat ? { keep: mustKeep(record) } : {}) })), ...(missed ? { missed } : {}),
       } : {
         answers: matched.map(({ question, answer, year }) => ({ question, answer, year })),
         related: plan.evidence.filter(record => !matched.includes(record)).map(record => record.question),
@@ -315,6 +316,14 @@ export function createHybridAI(store, local, {
           Object.assign(outputFormat.schema.properties.order, { minItems: matched.length, maxItems: matched.length });
           Object.assign(outputFormat.schema.properties.order.items, { minimum: 0, maximum: matched.length - 1 });
         }
+        const accept = (checked, mode) => {
+          connection = 'ready';
+          store.countAi(checked.talk ? 'CHAT_TALK' : checked.unknown ? 'CHAT_UNKNOWN' : checked.insufficient ? 'GROUNDED_INSUFFICIENT' : 'GROUNDED_ACCEPTED');
+          if (offered && (!chat || (checked.answer && offered.groups.some(group => group.length)))) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
+          selected = { output: checked, mode };
+          // Small talk is written anew each time.
+          if (!checked.talk && (searched || !checked.unknown)) remember(cacheKey, selected);
+        };
         const begun = clock();
         for (let attempt = 0; attempt < 3; attempt += 1) {
           if (store.revision() !== plan.revision || date() !== plan.date ||
@@ -354,16 +363,13 @@ export function createHybridAI(store, local, {
             rejected = checked.reason;
             if (rejected) {
               connection = rejected === 'schema' ? 'response-schema-invalid' : 'response-rejected';
+              // Only condition words are missing: name them in the second try, and keep this answer in case it fails too.
+              if (chat && checked.repaired) { missed = checked.dropped; spare = { output: checked.repaired, mode: model.mode }; }
               // In a conversation a second try is worth its price.
               if (chat && attempt === 0) continue;
               break;
             }
-            connection = 'ready';
-            store.countAi(checked.talk ? 'CHAT_TALK' : checked.unknown ? 'CHAT_UNKNOWN' : checked.insufficient ? 'GROUNDED_INSUFFICIENT' : 'GROUNDED_ACCEPTED');
-            if (offered && (!chat || (checked.answer && offered.groups.some(group => group.length)))) store.countAi(checked.insufficient ? 'CANDIDATE_NONE' : 'CANDIDATE_SELECTED');
-            selected = { output: checked, mode: model.mode };
-            // Small talk is written anew each time.
-            if (!checked.talk && (searched || !checked.unknown)) remember(cacheKey, selected);
+            accept(checked, model.mode);
             break;
           }
           const output = validOutput(reply.text, matched.length);
@@ -380,6 +386,11 @@ export function createHybridAI(store, local, {
           selected = { output, mode: model.mode };
           remember(cacheKey, selected);
           break;
+        }
+        if (!selected && spare) {
+          store.countAi('CONDITION_ADDED');
+          accept(spare.output, spare.mode);
+          rejected = undefined;
         }
         if (grounded && rejected) store.countAi('GROUNDED_REJECTED_' + rejected.toUpperCase());
       }

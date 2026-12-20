@@ -91,10 +91,17 @@ export function missingNote(missing, question, answer) {
 // A condition word used by a sent record must survive in the answer. This proves presence, not meaning.
 const conditions = ['yalnız', 'ayrılmadan', 'istisna'];
 const lower = value => clean(value).toLocaleLowerCase('az');
-const dropsCondition = (answer, records) => {
+const droppedConditions = (answer, records) => {
   const source = lower(records.map(record => record.answer).join('\n')), result = lower(answer);
   const years = source.match(/20\d{2}\/20\d{2}/gu) ?? [];
-  return [...years, ...conditions].some(word => source.includes(word) && !result.includes(word));
+  return [...new Set([...years, ...conditions])].filter(word => source.includes(word) && !result.includes(word));
+};
+// The records' own sentences that hold the dropped words, added word for word. Nothing when the text gets too long.
+const withConditions = (answer, records, dropped) => {
+  const sentences = records.flatMap(record => neutral(record.answer).split(/(?<=[.!?])\s+(?=[\p{Lu}“"])/u))
+    .filter(sentence => dropped.some(word => lower(sentence).includes(word)));
+  const text = [/[.!?]$/u.test(answer) ? answer : answer + '.', ...new Set(sentences)].join(' ');
+  return text.length <= 1200 && !droppedConditions(text, records).length ? text : undefined;
 };
 
 // What the validator will look for, so the model does not have to guess it.
@@ -111,7 +118,7 @@ export const chatInstruction = `Sən Polis Akademiyasının süni intellekt köm
 
 Qaydalar:
 1. Qeydlərdə olmayan heç bir faktı yazma: rəqəm, tarix, ad, link, telefon, qayda, "var" və ya "yoxdur" iddiası. Öz biliyindən istifadə etmə, təxmin etmə. "talk" və "unknown" cavabında rəqəm, tarix, link və fakt olmasın.
-2. "faq" cavabında mənanı dəyişmə: kimə aid olduğunu, şərti və istisnanı saxla. Qeydin "keep" siyahısındakı hər sözü cavaba eynilə yaz. Rəqəm və adları qeyddəki kimi yaz.
+2. "faq" cavabında mənanı dəyişmə: kimə aid olduğunu, şərti və istisnanı saxla. Qeydin "keep" siyahısındakı hər sözü cavaba eynilə yaz. "missed" verilibsə, əvvəlki cavabında bu sözlər çatmırdı: istifadə etdiyin qeyddə onların olduğu şərti cavaba eynilə əlavə et. Rəqəm və adları qeyddəki kimi yaz.
 3. Qeydlər yalnız ehtimal olunan uyğunluqlardır. Aidiyyəti olmayanı işlətmə. Mövzu haqqında ümumi sualda ("danış", "məlumat ver", "necə kömək edərsiniz") və ya yalnız mövzunun adı yazılanda ("magistratura", "... demək istədim") heç olmasa bir qeyd həmin mövzudadırsa, "faq" seç: onun əsas məlumatını yaz və nəyi dəqiqləşdirmək istədiyini soruş. "Niyə gəlim", "üstünlükləri nədir", "polis olmaq üçün nə etməli", "övladım polis olmaq istəyir" kimi suallar da belədir: qeydlərdəki təminat, təhsil, qəbul və iş məlumatını yaz, tam cavab olmadığına görə "unknown" seçmə.
 4. 2–4 cümlə yaz, ən çoxu 800 simvol. Siyahı və Markdown yazma. "faq" cavabını "bəli" və ya "xeyr" ilə başlama. İstifadəçi salam verməyibsə, sən də salamlaşma.
 5. Cavabda "qeyd", "siyahı" və "təqdim olunan məlumat" sözlərini işlətmə, istifadəçi onları görmür. İnsan və ya polis əməkdaşı olduğunu iddia etmə. Siyasət, hüquqi və tibbi məsləhətə girmə.
@@ -187,6 +194,7 @@ export function checkChat(text, records, required, question) {
 }
 
 // Returns { insufficient }, { answer } or { reason }; the reason holds no text from the output.
+// When only condition words are missing, "dropped" lists them and "repaired" is the answer with the records' own sentences added.
 // "required" lists the records that must be used; by default all of them.
 export function checkGrounded(text, records, required = records.map(record => record.id)) {
   let value;
@@ -202,6 +210,11 @@ export function checkGrounded(text, records, required = records.map(record => re
   const answer = neutral(value.answer.trim()).replace(/(\d)(?=(?:il|gün|ay|saat|nəfər|manat|faiz)\p{L}*)/gu, '$1 ');
   if (!answer || answer.length > 1200 || /^(?:bəli|xeyr)\P{L}*$/iu.test(answer)) return { reason: 'length' };
   const evidence = used.map(record => [record.question, record.answer, record.year].filter(Boolean).join('\n')).join('\n');
-  const reason = unsupported(facts(answer), facts(evidence)) ?? (dropsCondition(answer, used) ? 'condition' : undefined);
-  return reason ? { reason } : { answer, ids: used.map(record => record.id), missing: value.missing?.trim() ?? '' };
+  const reason = unsupported(facts(answer), facts(evidence));
+  if (reason) return { reason };
+  const accepted = text => ({ answer: text, ids: used.map(record => record.id), missing: value.missing?.trim() ?? '' });
+  const dropped = droppedConditions(answer, used);
+  if (!dropped.length) return accepted(answer);
+  const repaired = withConditions(answer, used, dropped);
+  return { reason: 'condition', dropped, ...(repaired ? { repaired: accepted(repaired) } : {}) };
 }
