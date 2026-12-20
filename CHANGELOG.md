@@ -1,8 +1,9 @@
 # Dəyişiklik tarixçəsi
 
-## Buraxılmayıb — 20 dekabr 2026
+## MVP-1.5.4 — 20 dekabr 2026
 
 - Söhbət rejimində AI "yalnız", "ayrılmadan" və ya "istisna" şərtini yazmayanda cavab itmir: təkrar sorğu çatmayan sözü AI-yə deyir, yenə alınmasa, FAQ-ın həmin cümləsi cavabın sonuna əlavə olunur.
+- Gemini dəqiqəlik limitə görə çağırışı rədd edəndə (429) bot qısa müddət gözləyib təkrar cəhd edir, eyni anda ən çox 2 çağırış göndərir və buna görə AI-ni 60 saniyəlik dayandırmır. Öz dəqiqəlik limitimiz 20-dən 12-yə endirilib.
 
 ## MVP-1.5.3 — 19 dekabr 2026
 

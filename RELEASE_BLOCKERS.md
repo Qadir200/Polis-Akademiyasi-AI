@@ -1,6 +1,6 @@
 # Production üçün qalan şərtlər
 
-Kod tərəfi MVP-1.5.3 ilə hazırdır. Aşağıdakılar təşkilatdan və xarici xidmətlərdən asılıdır. Vəziyyət: 19.12.2026.
+Kod tərəfi MVP-1.5.4 ilə hazırdır. Aşağıdakılar təşkilatdan və xarici xidmətlərdən asılıdır. Vəziyyət: 20.12.2026.
 
 ## Kimdən nə lazımdır
 

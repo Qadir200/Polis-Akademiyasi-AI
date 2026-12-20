@@ -19,11 +19,11 @@ install -d -o root -g polis-ai -m 750 /etc/polis-ai
 
 ## 2. Kod
 
-Portativ ZIP-i serverə köçürün. ZIP-in içində `Polis-Akademiyasi-AI-MVP-1.5.3` qovluğu var.
+Portativ ZIP-i serverə köçürün. ZIP-in içində `Polis-Akademiyasi-AI-MVP-1.5.4` qovluğu var.
 
 ```bash
-unzip Polis-Akademiyasi-AI-MVP-1.5.3.zip -d /opt
-mv /opt/Polis-Akademiyasi-AI-MVP-1.5.3 /opt/polis-akademiyasi-ai
+unzip Polis-Akademiyasi-AI-MVP-1.5.4.zip -d /opt
+mv /opt/Polis-Akademiyasi-AI-MVP-1.5.4 /opt/polis-akademiyasi-ai
 cd /opt/polis-akademiyasi-ai
 sha256sum -c PACKAGE_MANIFEST.sha256 --quiet && echo OK
 chown -R root:root . && chmod -R u=rwX,go=rX .

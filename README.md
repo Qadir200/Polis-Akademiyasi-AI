@@ -1,4 +1,4 @@
-# Polis Akademiyası AI köməkçisi (MVP-1.5.3)
+# Polis Akademiyası AI köməkçisi (MVP-1.5.4)
 
 Polis Akademiyası üçün Azərbaycan dilli məlumat köməkçisi: veb çat, admin panel və WhatsApp Cloud API botu. Bütün cavablar təsdiqlənmiş FAQ bazasından gəlir. Məlumat tapılmayanda sistem fakt uydurmur, rəsmi mənbəyə və əlaqə nömrəsinə yönləndirir.
 
