@@ -1,3 +1,13 @@
+// A 429 says how long to wait, and whether the daily quota is used up (waiting a few seconds cannot help then).
+function rateLimit(details) {
+  const items = Array.isArray(details) ? details : [];
+  if (items.some(item => Array.isArray(item?.violations) && item.violations.some(one => /PerDay/iu.test(one?.quotaId)))) {
+    return { code: 'insufficient_quota' };
+  }
+  const seconds = items.map(item => /^(\d+(?:\.\d+)?)s$/u.exec(item?.retryDelay)?.[1]).find(Boolean);
+  return seconds ? { retryAfterMs: Math.ceil(Number(seconds) * 1000) } : {};
+}
+
 export function createGeminiProvider(apiKey, fetchImpl = fetch) {
   return async (payload, { timeoutMs = 8000 } = {}) => {
     if (!/^gemini-[a-z0-9.-]+$/u.test(payload.model)) throw new Error('Gemini model identifikatoru uyğun deyil.');
@@ -25,7 +35,8 @@ export function createGeminiProvider(apiKey, fetchImpl = fetch) {
     if (!response.ok) {
       const details = data?.error?.details;
       const invalidKey = Array.isArray(details) && details.some(item => item?.reason === 'API_KEY_INVALID');
-      throw Object.assign(new Error('Gemini sorğunu qəbul etmədi.'), { status: invalidKey ? 401 : response.status });
+      throw Object.assign(new Error('Gemini sorğunu qəbul etmədi.'), { status: invalidKey ? 401 : response.status,
+        ...(response.status === 429 ? rateLimit(details) : {}) });
     }
     const candidate = data?.candidates?.[0];
     const tokens = data?.usageMetadata;

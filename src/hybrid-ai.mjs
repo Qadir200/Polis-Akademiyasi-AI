@@ -58,6 +58,11 @@ const thirdCallWithinMs = 8000;
 const pauseMs = 60_000;
 // Picking records is a short extra step, so it gets less time than the answer itself.
 const chooseTimeoutMs = 8000;
+// Rate limits: few calls at once, and one question waits only this long in total before it gets the fallback reply.
+const maxParallelCalls = 2;
+const limitWaitMs = 15_000;
+const defaultCooldownMs = 5000;
+const maxCooldownMs = 60_000;
 const busyMessage = 'Hazırda bu suala cavab verə bilmirəm. Bir az sonra yenidən yazın və ya Polis Akademiyası ilə əlaqə saxlayın.';
 const sizeOf = value => Buffer.byteLength(JSON.stringify(value), 'utf8') + 256;
 const timedOut = error => error?.name === 'APIConnectionTimeoutError';
@@ -66,7 +71,7 @@ const failure = error => timedOut(error) ? 'timeout' : error?.status === 429 ? '
 
 export function createHybridAI(store, local, {
   config = readModelConfig(), date = bakuDate, env = process.env, provider, clock = Date.now,
-  wait = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  wait = ms => new Promise(resolve => setTimeout(resolve, ms)), patienceMs = limitWaitMs,
 } = {}) {
   const selectedProvider = env.POLIS_AI_PROVIDER?.trim() || 'openai';
   const gemini = selectedProvider === 'gemini';
@@ -81,7 +86,8 @@ export function createHybridAI(store, local, {
   }
   const cache = new Map();
   const questionKey = randomBytes(32);
-  let version, connection = 'unverified', failures = 0, pausedUntil = 0;
+  let version, connection = 'unverified', failures = 0, pausedUntil = 0, limitedUntil = 0, active = 0;
+  const queue = [];
   const paused = () => failures >= pauseAfterFailures && clock() < pausedUntil;
   const settings = () => validateSettings(store.aiSettings(selectedProvider) ?? config.defaults, config);
   function availability(current) {
@@ -99,9 +105,48 @@ export function createHybridAI(store, local, {
       store: false, tools: [], tool_choice: 'none', truncation: 'disabled', service_tier: 'default' };
   };
 
+  // Waits for a free slot in arrival order. "patience" is shared by all calls of one question.
+  async function enter(patience) {
+    if (limitedUntil - clock() > patience.left) return false;
+    if (active < maxParallelCalls) { active += 1; return true; }
+    const started = clock();
+    const entered = await new Promise(resolve => {
+      const timer = setTimeout(() => { queue.splice(queue.indexOf(next), 1); resolve(false); }, patience.left);
+      const next = () => { clearTimeout(timer); resolve(true); };
+      queue.push(next);
+    });
+    patience.left = Math.max(0, patience.left - (clock() - started));
+    return entered;
+  }
+  // The slot passes straight to the next question in line.
+  const leave = () => { const next = queue.shift(); if (next) next(); else active -= 1; };
+
+  // Waits until the rate limit is over; another call may extend it meanwhile. False when that takes too long.
+  async function cooled(patience) {
+    while (limitedUntil > clock()) {
+      const until = limitedUntil, ms = until - clock();
+      if (ms > patience.left) return false;
+      patience.left -= ms;
+      await wait(ms);
+      if (limitedUntil === until) break;
+    }
+    return true;
+  }
+
+  async function call(payload, upperInput, current, options, patience) {
+    if (!await enter(patience)) return { refused: true, busy: true };
+    try {
+      for (;;) {
+        if (!await cooled(patience) || paused()) return { refused: true, busy: true };
+        const reply = await send(payload, upperInput, current, options);
+        if (!reply.limited) return reply;
+      }
+    } finally { leave(); }
+  }
+
   // One paid call: reserves the budget, keeps the statistics and the pause, and settles the cost.
-  // Returns { text }, { refused } when the call was not made, or { rejected, error? }.
-  async function call(payload, upperInput, current, options) {
+  // Returns { text }, { refused } when the call was not made ({ limited } for our own minute limit), or { rejected, error? }.
+  async function send(payload, upperInput, current, options) {
     const model = config.models[payload.model];
     const day = date();
     const minute = Math.floor(clock() / 60_000);
@@ -109,7 +154,12 @@ export function createHybridAI(store, local, {
     const reserve = cost(model, upperInput, model.maxOutputTokens);
     if (!store.reserveAi(day, reserve, micros(current.dailyUsd), micros(current.monthlyUsd), JSON.stringify(current), { minute, limit }, selectedProvider)) {
       if (JSON.stringify(settings()) === JSON.stringify(current)) {
-        connection = store.aiMinuteUsed(minute) >= limit ? 'rate-limited' : 'budget-limited';
+        const limited = store.aiMinuteUsed(minute) >= limit;
+        connection = limited ? 'rate-limited' : 'budget-limited';
+        if (limited) {
+          limitedUntil = Math.max(limitedUntil, (minute + 1) * 60_000);
+          return { limited };
+        }
       }
       return { refused: true };
     }
@@ -128,8 +178,12 @@ export function createHybridAI(store, local, {
       connection = error?.status === 401 ? 'key-rejected' : error?.status === 403 ? 'access-denied'
         : error?.status === 404 ? 'model-unavailable' : error?.code === 'insufficient_quota' ? 'quota-exhausted'
           : { rate_limit: 'provider-rate-limited', timeout: 'timeout', request: 'request-rejected' }[rejected] ?? 'unavailable';
-      // Key, quota and request errors come back at once and keep their own status, so they never pause.
-      failures = retryable(error) ? failures + 1 : 0;
+      // Key, quota, rate-limit and request errors come back at once and keep their own status, so they never pause.
+      failures = retryable(error) && rejected !== 'rate_limit' ? failures + 1 : 0;
+      if (rejected === 'rate_limit' && retryable(error)) {
+        const ms = Math.min(maxCooldownMs, Math.max(1000, error.retryAfterMs ?? defaultCooldownMs));
+        limitedUntil = Math.max(limitedUntil, clock() + ms);
+      }
       if (failures >= pauseAfterFailures) pausedUntil = clock() + pauseMs;
       return { rejected, error: error ?? new Error('provider') };
     }
@@ -145,7 +199,7 @@ export function createHybridAI(store, local, {
   }
 
   // Lets the AI pick records by meaning. Returns nothing when that fails; the caller then keeps the local matches.
-  async function choose(question, masked, modelId, current) {
+  async function choose(question, masked, modelId, current, patience) {
     if (paused()) return;
     const listed = local.catalog(question);
     const makePayload = () => basePayload(modelId, JSON.stringify({ question: masked, list: chooseList(listed) }), chooseInstruction, chooseFormat);
@@ -154,7 +208,7 @@ export function createHybridAI(store, local, {
     const size = sizeOf(payload);
     if (size > config.maxInputTokens) return;
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const reply = await call(payload, size, current, { timeoutMs: chooseTimeoutMs });
+      const reply = await call(payload, size, current, { timeoutMs: chooseTimeoutMs }, patience);
       if (reply.refused) return;
       const chosen = reply.text === undefined ? undefined : checkChoice(reply.text, listed);
       store.countAi(!chosen ? 'CHOICE_FAILED' : chosen.length ? 'CHOICE_MADE' : 'CHOICE_NONE');
@@ -189,9 +243,10 @@ export function createHybridAI(store, local, {
       cache.clear();
       connection = 'unverified';
       failures = 0;
+      limitedUntil = 0;
     },
     // "search" makes the AI go through all questions even when the local match looks clear.
-    async answer(question, previousId, { record = true, search = false } = {}) {
+    async answer(question, previousId, { record = true, search = false, patience = { left: patienceMs } } = {}) {
       // "mənbə" asks for the source of the last topic; only its ID is known, never earlier text.
       if (sourceRequest(question)) {
         const reference = previousId ? local.reference(previousId) : undefined;
@@ -223,7 +278,7 @@ export function createHybridAI(store, local, {
       const clear = chat && !search && offered.groups.length > 0 && plan.answers.every(item => item.kind === 'answer');
       if (chat && offered.groups.length && !clear && !isCourtesy(question)) {
         const key = 'choice:' + digest;
-        const chosen = cache.get(key) ?? await choose(question, masked, modelId, current);
+        const chosen = cache.get(key) ?? await choose(question, masked, modelId, current, patience);
         searched = Boolean(chosen);
         if (chosen) {
           remember(key, chosen);
@@ -277,16 +332,19 @@ export function createHybridAI(store, local, {
           }
           const upperInput = sizeOf(payload);
           if (upperInput > config.maxInputTokens) break;
-          rejected = undefined;
-          const reply = await call(payload, upperInput, current, grounded ? { timeoutMs: groundedTimeoutMs } : undefined);
-          if (reply.refused) break;
+          const reply = await call(payload, upperInput, current, grounded ? { timeoutMs: groundedTimeoutMs } : undefined, patience);
+          if (reply.refused) { busy = Boolean(reply.busy); break; }
           rejected = reply.rejected;
           busy = Boolean(reply.error);
           if (reply.error) {
             // A timed-out call may still be billed, so a retry can cost twice.
             const overloaded = reply.error.status >= 500;
             const again = attempt === 0 ? retryable(reply.error) : grounded && attempt === 1 && overloaded && clock() - begun < thirdCallWithinMs;
-            if (again && !paused()) { await wait(overloaded ? 1500 * (attempt + 1) : 200); continue; }
+            if (again && !paused()) {
+              // After a 429 the next call itself waits as long as the provider asked.
+              if (reply.error.status !== 429) await wait(overloaded ? 1500 * (attempt + 1) : 200);
+              continue;
+            }
             break;
           }
           if (rejected) break;
@@ -339,7 +397,7 @@ export function createHybridAI(store, local, {
         if (selected.output.talk) return finish(selected.mode, [{ kind: 'talk', message: selected.output.talk,
           ...(previousId ? { topicId: previousId } : {}) }], { ...plan, answers: [], related: [] });
         if (selected.output.unknown && plan.answers.every(item => item.held)) return finish();
-        if (selected.output.unknown && clear) return ai.answer(question, previousId, { record, search: true });
+        if (selected.output.unknown && clear) return ai.answer(question, previousId, { record, search: true, patience });
         // A close local match is better than no answer.
         if (selected.output.unknown && plan.answers.every(item => item.kind === 'answer')) return finish();
         // Without a search among the questions nobody knows whether the information exists.
