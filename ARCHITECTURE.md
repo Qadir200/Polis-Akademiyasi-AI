@@ -30,6 +30,7 @@ AI yalnız bu şərtlər birlikdə ödənəndə çağırılır: admin paneldə A
 - Lokal axtarış əmin deyilsə, AI-yə ən çoxu 4 namizəd FAQ təklif olunur.
 - Yoxlayıcı FAQ-da olmayan rəqəm, tarix, link, telefon və ID-ni, həmçinin buraxılmış şərt sözünü ("yalnız", "istisna") tutub cavabı rədd edir. **Dəyişmiş mənanı tutmur**, ona görə cavabları insan nəzərdən keçirməlidir.
 - Hər cəhd üçün 10 saniyə, ən çoxu 2 cəhd. Provayder server xətası (5xx) versə və 8 saniyə keçməyibsə, 3-cü cəhd edilir. Ardıcıl 6 xətadan sonra 1 dəqiqə fasilə olur.
+- Limit xətası (429) fasilə yaratmır: provayderin dediyi qədər (deyilməyibsə 5 saniyə) gözlənilir. Eyni anda ən çox 2 çağırış gedir, qalanları növbə gözləyir. Bir sual bunlara görə cəmi ən çox 15 saniyə gözləyir, sonra ehtiyat cavab alır.
 
 ### "Söhbət" (`chat`) rejimi
 
