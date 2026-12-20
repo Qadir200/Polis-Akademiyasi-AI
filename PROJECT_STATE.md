@@ -1,14 +1,14 @@
 # PROJECT_STATE
 
-Son yenilənmə: 20.12.2026. Son buraxılış MVP-1.5.3; ondan sonra Gemini limiti (429) düzəlişi var, paketə daxil deyil
+Son yenilənmə: 20.12.2026. Son buraxılış MVP-1.5.4 (paket yığılıb və yoxlanıb, xarici şərtlər qalır)
 
 ## Cari vəziyyət
 
 | Fakt | Dəyər | Mənbə |
 |---|---|---|
-| Versiya | MVP-1.5.3 (Git tag: `mvp-1.5.3`, commit `f1dd0a9`). Əvvəlki: `mvp-1.5.2`, `mvp-1.5.1`, `mvp-1.5.0`, `mvp-1.4.2`, `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
-| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.5.3.zip`, 6 990 687 bayt, SHA-256 `d3c0945fcc636fb6831c4990671cdbed2e5dbf61b95cb228617a427e1e6df2a3`. Əvvəlki 1.5.2 ZIP də `exports`-dadır | Paket yoxlaması, 19.12.2026 |
-| Tam test | 293 keçdi, 0 uğursuz | Test: `npm test`, 20.12.2026, şərt düzəlişi ilə, `.env` yüklənmədən |
+| Versiya | MVP-1.5.4 (Git tag: `mvp-1.5.4`, commit `f3bf5d2`). Əvvəlki: `mvp-1.5.3`, `mvp-1.5.2`, `mvp-1.5.1`, `mvp-1.5.0`, `mvp-1.4.2`, `mvp-1.4.1`, `mvp-1.4.0`, `mvp-1.3.1`, `mvp-1.3.0`, `mvp-1.2.1`, `mvp-1.2.0`, `mvp-1.0.0`. FROZEN Demo V1.0 ayrıca qalır | `VERSION` |
+| Paket | `exports\Polis-Akademiyasi-AI-MVP-1.5.4.zip`, 6 998 130 bayt, SHA-256 `169602fd4ec76516366fefbc5371dfd8b3ad4f3a8262034a4f750acc6cb7adcd` | Paket yoxlaması, 20.12.2026 |
+| Tam test | 293 keçdi, 0 uğursuz | Test: `npm test`, 20.12.2026, commit `f3bf5d2`, `.env` yüklənmədən |
 | FAQ | 245: 221 `published`, 20 `needs_review`, 4 `archived`. FAQ-136 və FAQ-145 redaktə olunub, təsdiq gözləyir | Bazaya sorğu (yalnız oxuma), 16.12.2026 |
 | Etibarlılıq | 203 `verified`, 22 `partially_verified`, 20 `unverified` | Eyni sorğu |
 | WhatsApp rejimi | Aktiv, `demo` | Baza: `wa_settings` |
@@ -59,6 +59,8 @@ Son yenilənmə: 20.12.2026. Son buraxılış MVP-1.5.3; ondan sonra Gemini limi
 | Buraxılmamış (20.12.2026): Gemini limiti (429) | Kod tamamlanıb, commit `b122886`. 429-da bot Gemini-nin dediyi qədər (deyilməyibsə 5 s) gözləyir; 429 artıq 60 saniyəlik fasilə yaratmır; günlük kvota bitəndə təkrar cəhd yoxdur; eyni anda ən çox 2 çağırış gedir, qalanları növbədədir; bir sual limitə və növbəyə görə cəmi ən çox 15 s gözləyir, sonra ehtiyat cavab alır. Öz dəqiqəlik limitimiz də belə işləyir; 20-dən 12-yə endirilib, çünki ölçmədə 15 çağırışdan sonra 429 gəldi (Gemini limitinin 15 olması təxmindir, AI Studio-da yoxlanmayıb). Real Gemini ilə yoxlanmayıb. Məlum qalıq: 429 alan çağırışın ehtiyat xərci gündəlik büdcədən geri qaytarılmır | Test: `rate_limit.test.mjs` (8 test, saxta provayder) |
 | AI ölçməsi (20.12.2026, kod dəyişməyib) | Real bazanın surətində, real Gemini ilə, `b122886`-dan əvvəlki kodla: 45 sualdan 42-si ölçülüb (xərc həddi doldu). `gemini-3.5-flash-lite`: 37 uyğun, 4 qismən, 1 tapılmadı, səhv və uydurma görünmədi; orta 4,8 s, ən çoxu 12,4 s. Qismənlərdən 3-ündə AI cavabını şərt yoxlaması (`CONDITION`) rədd edib. `gemini-3.8-flash` 8 çağırışın 8-ində vaxt həddini aşdı (2-sində hədd 40 s idi), keyfiyyəti ölçülmədi. Xərc ən çoxu 0,239 $. Qiyməti Claude verib, Akademiya yoxlamayıb | `exports/ai-eval-2026-12-20.md` (Git-də yoxdur) |
 | Buraxılmamış (20.12.2026): şərt sözü çatmayan cavab | Kod tamamlanıb, yalnız Söhbət rejimi. Təkrar sorğu çatmayan sözü AI-yə deyir (`missed`); ikinci cəhd alınmasa, FAQ-ın həmin cümləsi əlavə olunur (`CONDITION_ADDED`). Bazanın surətində real Gemini: 10 sual, 21 çağırış, ölçülən 0,017 $ (ehtiyatla ən çoxu 0,022 $); şərtə görə rədd olunan cavab qalmadı, 8 sual cavab aldı. Yalnız 1 sual bu yolu işlətdi ("Is the education free?"), orada AI ipucunu nəzərə almadı, cümləni sistem əlavə etdi; ziddiyyət görünmədi. 2 sual FAQ olduğu halda "məlumat yoxdur" aldı, səbəbi ayrıdır və düzəldilməyib: "bes nece il cekir" (qiyabidən sonra, FAQ-102) və "reisin muavini ne vaxt qebul edir" (FAQ-218) | Test: `condition.test.mjs` (3 test); tam test 293/293 |
+| MVP-1.5.4 buraxılışı | Tamamlanıb. Gemini limiti (429) və şərt sözü düzəlişləri bu versiyadadır. Paket `.env` olmayan surətdən yığılıb, AI-siz yoxlanıb: manifest 4354/4354; açar, log, test, şəxsi ad və yol yoxdur; FAQ-lar real baza ilə eynidir; admin hesabı, statistika, tarixçə boşdur. Paketin kodu ilə 293 testdən 290-ı keçdi, 3-ü paketə qoyulmayan release skriptinin testidir. 136 görünən FAQ-ın hamısı öz cavabını verdi, 109 gizli FAQ-ın mətni sızmadı. Admin: giriş, redaktə, təsdiq, ehtiyat nüsxə, Excel ixracı işləyir; çat, bütün admin bölmələri və simulyator brauzerdə açılır. Real AI bu paketlə, Linux və real server sınanmayıb. **Qalıqlar:** dərc olunmuş 221 FAQ-dan 85-i göstərilmir (61 bağlanmış qəbul dövrünə aiddir, 22 `partially_verified`, 2 ID siyahısı ilə saxlanılıb: FAQ-142, FAQ-166); AI söndürüləndə veb çatda "salam" telefonlu "məlumat yoxdur" mətni alır; admin → WhatsApp səhifəsindəki "Yoxlanılan məzmun" və "Mənbəli cavab" kartları köhnə davranışı təsvir edir | Paket yoxlaması, 20.12.2026 |
+| Təmizlik (20.12.2026) | İstifadəçinin təsdiqi ilə silinib: 1.5.2 və 1.5.3 ZIP-ləri, `ai-sinaq-16-4.md`, `ai-sinaq-16-5.md`, `ai-kor-sinaq.md`, `NUMAYIS_SSENARISI.md`, `.claude/launch.json`. Köhnə sətirlərdə bu hesabatlara istinadlar tarix üçün qalır | `exports/` |
 | 17: server, domen, 24/7 | Təlimat hazırdır (`DEPLOYMENT_GUIDE.md`), quraşdırma başlanmayıb | İstifadəçinin yol xəritəsi |
 | 18: FAQ məzmununun yenilənməsi | Başlanmayıb | İstifadəçinin yol xəritəsi |
 | 19: Production V1.0 | Başlanmayıb | İstifadəçinin yol xəritəsi |

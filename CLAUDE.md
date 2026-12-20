@@ -47,7 +47,7 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | 16.2: grounded answer mode | Done, off by default in code; the user reported a live trial of 8/8 questions | `tests/phase16_2.test.mjs` |
 | 16.3: answer conditions, greeting, MVP wording, test cleanup | Done; the conditions rule still needs a live check | `tests/phase16_3.test.mjs` |
 | 16.4: follow-up topics, 2 x 10 s timeout, latency statistics, condition check | Done; needs a live check | `tests/phase16_4.test.mjs` |
-| 16.5: AI candidates, synonyms, no yes/no, academic year, 503 wait | Done; same 40 live questions: 35 good, 5 partial, 0 wrong (before: 14/2/24). 20 unseen questions: 15 good, 2 partial, 3 missed, none invented | `tests/phase16_5.test.mjs`, `exports/ai-sinaq-16-5.md`, `exports/ai-kor-sinaq.md` |
+| 16.5: AI candidates, synonyms, no yes/no, academic year, 503 wait | Done; same 40 live questions: 35 good, 5 partial, 0 wrong (before: 14/2/24). 20 unseen questions: 15 good, 2 partial, 3 missed, none invented | `tests/phase16_5.test.mjs`, reports deleted on 2026-12-20 |
 | MVP-0: Git | Done: local repository, branch `main`, no remote | `git log` |
 | MVP-1: MVP content mode | Done; default mode is still `demo` | `tests/mvp1.test.mjs` |
 | MVP-0.2: search gaps, admin wording, `START-MVP.bat` | Code done; live check incomplete (Gemini 503/timeouts used up the 10 allowed calls) | `tests/mvp0_2.test.mjs`, `PROJECT_STATE.md` |
@@ -60,8 +60,8 @@ This is an existing project (started with Codex). Continue it; do not rebuild it
 | MVP-1.4.1–1.5.2: multi-topic questions, 3rd attempt on server error, AI picks FAQs by meaning, one call for clear questions | Done; live Gemini trials in `PROJECT_STATE.md` (1.5.2: avg 4.4 s, 9 calls for 8 questions) | `tests/mvp1_3.test.mjs` |
 | 17 Server/domain/24-7 · 18 FAQ content update · 19 Production V1.0 | Not started (deployment guide written) | Roadmap from the user's handover |
 
-- Current version: MVP-1.5.2 (tag `mvp-1.5.2`), portable ZIP in `exports/`. Every release so far: code commit, then a separate "PROJECT_STATE yenilendi" commit, then a git tag.
-- Full suite: 275/275 on 2026-12-18 (uncommitted source-display change, without `.env`); 271/271 on 2026-12-17 (commit `fa27ed2`). Older reports say 143, 155, 157 or 221.
+- Current version: MVP-1.5.4 (tag `mvp-1.5.4`), portable ZIP in `exports/`. Every release so far: code commit, then a separate "PROJECT_STATE yenilendi" commit, then a git tag.
+- Full suite: 293/293 on 2026-12-20 (commit `f3bf5d2`, without `.env`); 271/271 on 2026-12-17 (commit `fa27ed2`). Older reports say 143, 155, 157 or 221.
 - Test counts disagree between sources: the frozen acceptance report says 155/155; the user's handover says 157/157 full regression and 40/40 WhatsApp target tests, but no document backing 157 or 40/40 was found. Treat only a fresh `npm test` run as proof.
 - Database, last known state (PROJECT_STATE, 2026-12-16 query), not a rule: 245 FAQs (221 published, 20 needs_review, 4 archived); FAQ-136 and FAQ-145 were edited and await approval. By confidence: 203 verified, 22 partially_verified, 20 unverified.
 - Saved admin settings: WhatsApp enabled in `demo` mode, Gemini enabled with `answerMode: chat` (since 17 Dec), no OpenAI settings saved. Whether external calls can actually happen also depends on `.env`, which was not read.
